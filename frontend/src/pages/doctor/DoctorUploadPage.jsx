@@ -29,7 +29,7 @@ const PAGE_META = {
   },
   timeline: {
     title: 'Patient Health History',
-    subtitle: 'Chronological lavender timeline scrubber with exact dates, alerts & click-to-verify sources',
+    subtitle: 'Exact dates, alerts & click-to-verify sources',
   },
   chat: {
     title: 'Ask Medistory AI (Doctor)',
