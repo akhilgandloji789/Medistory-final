@@ -110,7 +110,26 @@ def main() -> int:
     ap.add_argument("--force", action="store_true", help="Re-download even if files already exist")
     ap.add_argument("--skip-formulary", action="store_true")
     ap.add_argument("--only", choices=["step457", "run2_ckpt300"], default=None, help="Fetch only one adapter")
+    ap.add_argument("--check", action="store_true", help="Only report which weight files are present; no download")
     args = ap.parse_args()
+
+    if args.check:
+        missing = []
+        for zip_name, target in ADAPTER_ZIPS.items():
+            weights = target / "adapter_model.safetensors"
+            ok = weights.exists()
+            print(f"{'present' if ok else 'missing'}: {weights}")
+            if not ok:
+                missing.append(str(weights))
+        ok = FORMULARY_DEST.exists()
+        print(f"{'present' if ok else 'missing'}: {FORMULARY_DEST}")
+        if not ok:
+            missing.append(str(FORMULARY_DEST))
+        if missing:
+            print("Run: python model/scripts/setup_weights.py  (from the repository root)")
+            return 1
+        print("All model weights are present.")
+        return 0
 
     cache = ROOT / ".download_cache"
     token = None if args.local_dir else get_token()
