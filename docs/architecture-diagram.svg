@@ -1,0 +1,136 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 770" width="1200" height="770" role="img" aria-label="MEDISTORY AI System Architecture">
+  <defs>
+    <clipPath id="archBgClip">
+      <rect x="0" y="0" width="1200" height="770" rx="28" />
+    </clipPath>
+  </defs>
+
+  <!-- Pure Daylight Lavender Canvas -->
+  <rect x="0" y="0" width="1200" height="770" rx="28" fill="#F4F2FE" stroke="#DCD9F4" stroke-width="2" />
+  <g clip-path="url(#archBgClip)">
+    <ellipse cx="220" cy="140" rx="340" ry="220" fill="#E8E4FC" fill-opacity="0.72" />
+    <ellipse cx="980" cy="610" rx="340" ry="200" fill="#DFDBFA" fill-opacity="0.65" />
+    <path d="M0 675 C 300 626, 560 720, 900 666 C 1060 640, 1140 678, 1200 650 L 1200 770 L 0 770 Z" fill="#D5D0F7" fill-opacity="0.65" />
+  </g>
+  <rect x="0" y="0" width="1200" height="770" rx="28" fill="none" stroke="#DCD9F4" stroke-width="2" />
+
+  <!-- Header -->
+  <text x="48" y="52" font-family="Manrope, Inter, system-ui, sans-serif" font-size="25" font-weight="800" fill="#242254">MEDISTORY AI — End-to-End Architecture &amp; Hybrid Summary RAG</text>
+  <text x="48" y="78" font-family="Inter, system-ui, sans-serif" font-size="14" font-weight="500" fill="#4B4796">Rules before AI · Single FastAPI Authorization Layer · Pre-Materialized Dossier Cache · Zero Unverified Citations</text>
+
+  <!-- LAYER 1: FRONTEND + AUTH -->
+  <g transform="translate(44, 100)">
+    <rect x="0" y="4" width="1112" height="164" rx="24" fill="#5C58B2" fill-opacity="0.10" />
+    <rect x="0" y="0" width="1112" height="164" rx="24" fill="#FFFFFF" stroke="#DCD9F4" stroke-width="1.5" />
+    <rect x="20" y="16" width="356" height="26" rx="13" fill="#F1EFFE" />
+    <text x="34" y="33" font-family="Inter, system-ui, sans-serif" font-size="11.5" font-weight="800" fill="#4B4796">1 · PRESENTATION &amp; AUTH · FIREBASE HOSTING</text>
+    <text x="1092" y="33" text-anchor="end" font-family="Inter, system-ui, sans-serif" font-size="12" font-weight="700" fill="#5D59A8">https://medistory-1.web.app</text>
+
+    <rect x="20" y="54" width="256" height="94" rx="18" fill="#F7F6FC" stroke="#DCD9F4" />
+    <text x="36" y="78" font-family="Inter, system-ui, sans-serif" font-size="14" font-weight="800" fill="#242254">Patient Portal</text>
+    <text x="36" y="99" font-family="Inter, system-ui, sans-serif" font-size="11.5" fill="#6E6D8A">• PDF Upload &amp; Stored .txt Summary</text>
+    <text x="36" y="117" font-family="Inter, system-ui, sans-serif" font-size="11.5" fill="#6E6D8A">• Permanent MedistoryID QR Card</text>
+    <text x="36" y="135" font-family="Inter, system-ui, sans-serif" font-size="11.5" fill="#6E6D8A">• Doctor Consent &amp; Patient Chat</text>
+
+    <rect x="292" y="54" width="276" height="94" rx="18" fill="#F7F6FC" stroke="#DCD9F4" />
+    <text x="308" y="78" font-family="Inter, system-ui, sans-serif" font-size="14" font-weight="800" fill="#242254">Doctor Clinical Suite</text>
+    <text x="308" y="99" font-family="Inter, system-ui, sans-serif" font-size="11.5" fill="#6E6D8A">• Lavender Scrubber Timeline &amp; Compare</text>
+    <text x="308" y="117" font-family="Inter, system-ui, sans-serif" font-size="11.5" fill="#6E6D8A">• Verify Contradictions + Live Dashboard</text>
+    <text x="308" y="135" font-family="Inter, system-ui, sans-serif" font-size="11.5" fill="#6E6D8A">• QR Image Upload &amp; PDF Proof Modal</text>
+
+    <rect x="584" y="54" width="246" height="94" rx="18" fill="#F7F6FC" stroke="#DCD9F4" />
+    <text x="600" y="78" font-family="Inter, system-ui, sans-serif" font-size="14" font-weight="800" fill="#242254">Admin Portal</text>
+    <text x="600" y="99" font-family="Inter, system-ui, sans-serif" font-size="11.5" fill="#6E6D8A">• Doctor &amp; Patient Onboarding</text>
+    <text x="600" y="117" font-family="Inter, system-ui, sans-serif" font-size="11.5" fill="#6E6D8A">• Access Policy &amp; Audit Logs</text>
+    <text x="600" y="135" font-family="Inter, system-ui, sans-serif" font-size="11.5" fill="#D95353">• Strictly Zero Clinical Access (403)</text>
+
+    <rect x="846" y="54" width="246" height="94" rx="18" fill="#504C9C" />
+    <text x="862" y="78" font-family="Inter, system-ui, sans-serif" font-size="14" font-weight="800" fill="#FFFFFF">Firebase Auth + Tailwind</text>
+    <text x="862" y="99" font-family="Inter, system-ui, sans-serif" font-size="11.5" fill="#EFEFFD">• React 18 + Vite 5 + iPhone 15 Pro UI</text>
+    <text x="862" y="117" font-family="Inter, system-ui, sans-serif" font-size="11.5" fill="#EFEFFD">• Email/Password &amp; Google Sign-In</text>
+    <text x="862" y="135" font-family="Inter, system-ui, sans-serif" font-size="11.5" fill="#F8DF86">• Render Cold-Start Auto-Warmup</text>
+  </g>
+
+  <!-- Connector L1 -> L2 with clear arrow -->
+  <line x1="600" y1="264" x2="600" y2="309" stroke="#5D59A8" stroke-width="2.5" />
+  <polygon points="593,305 607,305 600,317" fill="#5D59A8" />
+  <rect x="405" y="274" width="390" height="22" rx="11" fill="#FFFFFF" stroke="#DCD9F4" />
+  <text x="600" y="289" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="11" font-weight="700" fill="#4B4796">HTTPS + Bearer Firebase RS256 / Supabase JWT</text>
+
+  <!-- LAYER 2: FASTAPI BACKEND -->
+  <g transform="translate(44, 319)">
+    <rect x="0" y="4" width="1112" height="176" rx="24" fill="#5C58B2" fill-opacity="0.10" />
+    <rect x="0" y="0" width="1112" height="176" rx="24" fill="#FFFFFF" stroke="#DCD9F4" stroke-width="1.5" />
+    <rect x="20" y="16" width="392" height="26" rx="13" fill="#F1EFFE" />
+    <text x="34" y="33" font-family="Inter, system-ui, sans-serif" font-size="11.5" font-weight="800" fill="#4B4796">2 · FASTAPI API &amp; CLINICAL ENGINE · RENDER DOCKER</text>
+    <text x="1092" y="33" text-anchor="end" font-family="Inter, system-ui, sans-serif" font-size="12" font-weight="700" fill="#5D59A8">https://medistory-api.onrender.com</text>
+
+    <rect x="20" y="54" width="336" height="104" rx="18" fill="#F7F6FC" stroke="#DCD9F4" />
+    <text x="36" y="78" font-family="Inter, system-ui, sans-serif" font-size="13.5" font-weight="800" fill="#242254">Security &amp; Access Guardrails</text>
+    <text x="36" y="99" font-family="Inter, system-ui, sans-serif" font-size="11.5" fill="#6E6D8A">• JWKS Signature Verify + DB Profile Role Check</text>
+    <text x="36" y="117" font-family="Inter, system-ui, sans-serif" font-size="11.5" fill="#6E6D8A">• require_patient_access() &amp; 15MB/40p %PDF Guard</text>
+    <text x="36" y="135" font-family="Inter, system-ui, sans-serif" font-size="11.5" fill="#6E6D8A">• HMAC-SHA256 MedistoryID &amp; Sliding Rate Limits</text>
+
+    <rect x="374" y="54" width="364" height="104" rx="18" fill="#F7F6FC" stroke="#DCD9F4" />
+    <text x="390" y="78" font-family="Inter, system-ui, sans-serif" font-size="13.5" font-weight="800" fill="#242254">Synchronous PDF + Normalization Pipeline</text>
+    <text x="390" y="99" font-family="Inter, system-ui, sans-serif" font-size="11.5" fill="#6E6D8A">• PyMuPDF extracts text, pages &amp; bounding boxes</text>
+    <text x="390" y="117" font-family="Inter, system-ui, sans-serif" font-size="11.5" fill="#6E6D8A">• Scanned PDFs (&lt;50 chars) -&gt; Gemini Vision OCR</text>
+    <text x="390" y="135" font-family="Inter, system-ui, sans-serif" font-size="11.5" fill="#6E6D8A">• Drug alias, unit &amp; exact quote/bbox check</text>
+
+    <rect x="756" y="54" width="336" height="104" rx="18" fill="#F7F6FC" stroke="#DCD9F4" />
+    <text x="772" y="78" font-family="Inter, system-ui, sans-serif" font-size="13.5" font-weight="800" fill="#242254">Deterministic Rule Analyzers + RAG</text>
+    <text x="772" y="99" font-family="Inter, system-ui, sans-serif" font-size="11.5" fill="#6E6D8A">• Contradiction Radar (8 conflict rules) + Verify</text>
+    <text x="772" y="117" font-family="Inter, system-ui, sans-serif" font-size="11.5" fill="#6E6D8A">• Missing History Detector (6 gap rules)</text>
+    <text x="772" y="135" font-family="Inter, system-ui, sans-serif" font-size="11.5" fill="#3D6B52" font-weight="700">• Incremental Dossier Merge + Fact Citation Check</text>
+  </g>
+
+  <!-- Connector L2 -> L3 with clear arrows -->
+  <line x1="314" y1="495" x2="314" y2="537" stroke="#5D59A8" stroke-width="2.5" />
+  <polygon points="307,533 321,533 314,545" fill="#5D59A8" />
+  <line x1="886" y1="495" x2="886" y2="537" stroke="#5D59A8" stroke-width="2.5" />
+  <polygon points="879,533 893,533 886,545" fill="#5D59A8" />
+
+  <!-- LAYER 3A: GEMINI AI -->
+  <g transform="translate(44, 547)">
+    <rect x="0" y="4" width="540" height="168" rx="24" fill="#242254" fill-opacity="0.22" />
+    <rect x="0" y="0" width="540" height="168" rx="24" fill="#2E2A6B" />
+    <rect x="20" y="16" width="320" height="24" rx="12" fill="#FFFFFF" fill-opacity="0.16" />
+    <text x="34" y="32" font-family="Inter, system-ui, sans-serif" font-size="11" font-weight="800" fill="#F8DF86">3A · GOOGLE GEMINI (google-genai SDK)</text>
+
+    <rect x="20" y="54" width="242" height="94" rx="16" fill="#FFFFFF" fill-opacity="0.12" />
+    <text x="34" y="76" font-family="Inter, system-ui, sans-serif" font-size="13" font-weight="700" fill="#FFFFFF">gemini-3.5-flash-lite</text>
+    <text x="34" y="96" font-family="Inter, system-ui, sans-serif" font-size="11.5" fill="#DCD9F8">• PDF Structured Fact Extraction</text>
+    <text x="34" y="114" font-family="Inter, system-ui, sans-serif" font-size="11.5" fill="#DCD9F8">• Vision Page Transcription</text>
+    <text x="34" y="132" font-family="Inter, system-ui, sans-serif" font-size="11.5" fill="#DCD9F8">• Patient Record Chat</text>
+
+    <rect x="278" y="54" width="242" height="94" rx="16" fill="#FFFFFF" fill-opacity="0.12" />
+    <text x="292" y="76" font-family="Inter, system-ui, sans-serif" font-size="13" font-weight="700" fill="#FFFFFF">gemini-3.5-flash</text>
+    <text x="292" y="96" font-family="Inter, system-ui, sans-serif" font-size="11.5" fill="#DCD9F8">• Doctor Chat &amp; Compare Diff</text>
+    <text x="292" y="114" font-family="Inter, system-ui, sans-serif" font-size="11.5" fill="#DCD9F8">• 5-Min Brief &amp; Dossier Merge</text>
+    <text x="292" y="132" font-family="Inter, system-ui, sans-serif" font-size="11.5" fill="#F8DF86">• Fallback: gemini-3.1-flash-lite</text>
+  </g>
+
+  <!-- LAYER 3B: SUPABASE DB + STORAGE -->
+  <g transform="translate(616, 547)">
+    <rect x="0" y="4" width="540" height="168" rx="24" fill="#5C58B2" fill-opacity="0.10" />
+    <rect x="0" y="0" width="540" height="168" rx="24" fill="#FFFFFF" stroke="#DCD9F4" stroke-width="1.5" />
+    <rect x="20" y="16" width="345" height="24" rx="12" fill="#E9F5EE" />
+    <text x="34" y="32" font-family="Inter, system-ui, sans-serif" font-size="11" font-weight="800" fill="#3D6B52">3B · SUPABASE POSTGRESQL + PRIVATE STORAGE</text>
+
+    <rect x="20" y="54" width="242" height="94" rx="16" fill="#F7F6FC" stroke="#DCD9F4" />
+    <text x="34" y="76" font-family="Inter, system-ui, sans-serif" font-size="13" font-weight="700" fill="#242254">PostgreSQL (14 RLS Tables)</text>
+    <text x="34" y="96" font-family="Inter, system-ui, sans-serif" font-size="11.5" fill="#6E6D8A">• medical_timeline VIEW + GIN FTS</text>
+    <text x="34" y="114" font-family="Inter, system-ui, sans-serif" font-size="11.5" fill="#6E6D8A">• facts, discrepancies, missing_items</text>
+    <text x="34" y="132" font-family="Inter, system-ui, sans-serif" font-size="11.5" fill="#6E6D8A">• patient_summaries + audit_logs</text>
+
+    <rect x="278" y="54" width="242" height="94" rx="16" fill="#F7F6FC" stroke="#DCD9F4" />
+    <text x="292" y="76" font-family="Inter, system-ui, sans-serif" font-size="13" font-weight="700" fill="#242254">Private Bucket Storage</text>
+    <text x="292" y="96" font-family="Inter, system-ui, sans-serif" font-size="11.5" fill="#6E6D8A">• {patient_id}/{doc_id}.pdf</text>
+    <text x="292" y="114" font-family="Inter, system-ui, sans-serif" font-size="11.5" fill="#3D6B52" font-weight="700">• {patient_id}/detailed_summary.txt</text>
+    <text x="292" y="132" font-family="Inter, system-ui, sans-serif" font-size="11.5" fill="#6E6D8A">• 300s Signed URLs (Audited)</text>
+  </g>
+
+  <text x="600" y="746" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="12" font-weight="600" fill="#4B4796">
+    Pre-Materialized Summary RAG: Every uploaded PDF updates patient_summaries + detailed_summary.txt once, so Doctor &amp; Patient Q&amp;A respond rapidly with verified PDF citations.
+  </text>
+</svg>

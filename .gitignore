@@ -1,0 +1,29 @@
+# Environment & secrets (never commit any .env)
+.env
+.env.*
+!.env.example
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Node / Frontend
+node_modules/
+frontend/dist/
+frontend/.vite/
+*.local
+
+# Firebase
+.firebase/
+firebase-debug.log
+ui-debug.log
+
+# Generated demo PDFs / scratch
+backend/demo_pdfs/
+*.log

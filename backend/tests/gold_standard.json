@@ -1,0 +1,44 @@
+{
+  "02_prescription_2023_hospital_a.pdf": [
+    {
+      "category": "allergy",
+      "normalized_name": "penicillin",
+      "event_date": "2023-05-10"
+    },
+    {
+      "category": "medication",
+      "normalized_name": "metformin",
+      "dosage_contains": "500",
+      "event_date": "2023-05-10"
+    },
+    {
+      "category": "medication",
+      "normalized_name": "atorvastatin",
+      "dosage_contains": "20",
+      "event_date": "2023-05-10"
+    }
+  ],
+  "04_lab_report_2024_03_hospital_c.pdf": [
+    {
+      "category": "lab",
+      "normalized_name": "hba1c",
+      "value_contains": "8.1",
+      "unit": "%",
+      "event_date": "2024-03-14"
+    },
+    {
+      "category": "lab",
+      "normalized_name": "fasting glucose",
+      "value_contains": "162",
+      "unit": "mg/dL",
+      "event_date": "2024-03-14"
+    },
+    {
+      "category": "lab",
+      "normalized_name": "creatinine",
+      "value_contains": "1.1",
+      "unit": "mg/dL",
+      "event_date": "2024-03-14"
+    }
+  ]
+}

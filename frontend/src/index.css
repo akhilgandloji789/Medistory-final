@@ -1,0 +1,328 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --cobalt: #1525a8;
+  --cobalt-deep: #101e8e;
+  --ink: #0d165e;
+  --parchment: #f6f2df;
+  --parchment-elevated: #fbf8ec;
+  --parchment-recessed: #ece6cc;
+  --hairline: rgba(13, 22, 94, 0.16);
+  --highlight: #fde68a;
+  --documented: #1525a8;
+  --verified: #0f6b52;
+  --review: #b45309;
+  --critical: #b91c1c;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --dur-press: 140ms;
+  --dur-toggle: 220ms;
+  --dur-panel: 300ms;
+  --dur-drawer: 420ms;
+}
+
+@layer base {
+  html {
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    color: #0d165e;
+    background-color: #f6f2df;
+    -webkit-font-smoothing: antialiased;
+    font-synthesis: none;
+    overflow-x: clip;
+  }
+
+  body {
+    background-color: #f6f2df;
+    color: #0d165e;
+    overflow-x: clip;
+    min-height: 100dvh;
+  }
+
+  *:focus-visible {
+    outline: 2px solid #1525a8;
+    outline-offset: 2px;
+  }
+
+  button,
+  [role='button'],
+  a[class*='rounded'] {
+    transition:
+      transform var(--dur-press) var(--ease-out),
+      background-color 160ms var(--ease-out),
+      color 160ms var(--ease-out),
+      border-color 160ms var(--ease-out),
+      opacity 160ms var(--ease-out);
+  }
+
+  button:active:not(:disabled) {
+    transform: translateY(1px);
+  }
+
+  h1,
+  h2,
+  .font-display {
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+}
+
+@layer components {
+  .cobalt-scanlines {
+    background-color: #1525a8;
+    background-image: repeating-linear-gradient(
+      to bottom,
+      rgba(246, 242, 223, 0.07) 0px,
+      rgba(246, 242, 223, 0.07) 1px,
+      transparent 1px,
+      transparent 4px
+    );
+  }
+
+  .hairline {
+    border: 1px solid var(--hairline);
+  }
+
+  .organ-ring-documented {
+    border-color: #1525a8;
+    background: rgba(21, 37, 168, 0.18);
+    box-shadow: 0 0 0 3px rgba(21, 37, 168, 0.28);
+  }
+
+  .organ-ring-indicated {
+    border-style: dashed;
+    border-color: #b45309;
+    background: rgba(180, 83, 9, 0.12);
+  }
+
+  .organ-ring-conflict {
+    border-color: #b91c1c;
+    background: rgba(185, 28, 28, 0.16);
+    animation: organ-conflict-pulse 1.2s ease-in-out infinite;
+  }
+
+  @keyframes organ-conflict-pulse {
+    0%,
+    100% {
+      box-shadow: 0 0 0 0 rgba(185, 28, 28, 0.45);
+    }
+    50% {
+      box-shadow: 0 0 0 8px rgba(185, 28, 28, 0);
+    }
+  }
+
+  .dashed-rule {
+    border: 0;
+    border-top: 1px dashed rgba(13, 22, 94, 0.28);
+  }
+
+  .daylight-card {
+    @apply rounded-[6px] bg-parchment-elevated hairline;
+  }
+
+  .daylight-lavender-card {
+    @apply rounded-[6px] bg-parchment-recessed hairline;
+  }
+
+  .daylight-navy-card {
+    @apply rounded-[6px] cobalt-scanlines text-parchment;
+  }
+
+  .btn-ios-primary {
+    @apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-[4px] bg-cobalt px-4 sm:px-5 py-2.5 min-h-[44px] sm:min-h-[42px] text-[13px] sm:text-sm font-semibold text-parchment hover:bg-cobalt-deep disabled:opacity-55 disabled:cursor-not-allowed;
+  }
+
+  .btn-ios-secondary {
+    @apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-[4px] bg-parchment-elevated px-4 sm:px-5 py-2.5 min-h-[44px] sm:min-h-[42px] text-[13px] sm:text-sm font-semibold text-ink hairline hover:bg-parchment-recessed disabled:opacity-55 disabled:cursor-not-allowed;
+  }
+
+  .btn-ios-soft {
+    @apply inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-[4px] bg-parchment-recessed px-3.5 py-2 min-h-[38px] text-xs font-semibold text-ink hairline hover:bg-parchment-elevated disabled:opacity-55 disabled:cursor-not-allowed;
+  }
+
+  .btn-cream {
+    @apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-[4px] bg-parchment px-4 sm:px-5 py-2.5 min-h-[44px] text-[13px] sm:text-sm font-semibold text-cobalt hover:bg-parchment-elevated disabled:opacity-55;
+  }
+
+  .input-ios {
+    @apply w-full rounded-[5px] bg-parchment-elevated px-4 py-2.5 min-h-[44px] sm:min-h-[42px] text-base sm:text-sm text-ink placeholder:text-muted-slate/80 hairline focus:bg-parchment-elevated;
+  }
+
+  .clinical-highlight {
+    background-color: #fde68a;
+    color: #0d165e;
+    padding: 0 0.15em;
+  }
+
+  .tabular-clinical {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .segmented {
+    @apply inline-flex items-center rounded-[4px] bg-parchment-recessed p-1 hairline;
+  }
+
+  .anatomy-mask {
+    mix-blend-mode: lighten;
+    background: transparent;
+  }
+
+  .anatomy-nerve-path {
+    stroke-dasharray: 18 22;
+    animation: nerve-flow 1.8s linear infinite;
+  }
+
+  .anatomy-heart-core {
+    transform-origin: center;
+    transform-box: fill-box;
+    animation: lub-dub 0.833s var(--ease-out) infinite;
+    filter: drop-shadow(0 0 8px rgba(239, 68, 68, 0.55));
+  }
+
+  .anatomy-heart-ripple {
+    transform-origin: center;
+    transform-box: fill-box;
+    animation: heart-ripple 0.833s var(--ease-out) infinite;
+  }
+
+  .anatomy-heart-ripple-b {
+    animation-delay: 0.18s;
+  }
+
+  .anatomy-skeleton-glow {
+    animation: skeleton-breathe 3.6s var(--ease-in-out) infinite;
+  }
+
+  .anatomy-scan-beam {
+    animation: scan-sweep 5.5s linear infinite;
+  }
+
+  .anatomy-ecg-line {
+    stroke-dasharray: 180;
+    animation: ecg-draw 1.666s linear infinite;
+  }
+}
+
+@keyframes nerve-flow {
+  to {
+    stroke-dashoffset: -80;
+  }
+}
+
+@keyframes lub-dub {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.92;
+  }
+  12% {
+    transform: scale(1.22);
+    opacity: 1;
+  }
+  22% {
+    transform: scale(1);
+    opacity: 0.92;
+  }
+  34% {
+    transform: scale(1.14);
+    opacity: 1;
+  }
+  46% {
+    transform: scale(1);
+    opacity: 0.92;
+  }
+}
+
+@keyframes heart-ripple {
+  0% {
+    transform: scale(0.7);
+    opacity: 0.7;
+  }
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+
+@keyframes skeleton-breathe {
+  0%,
+  100% {
+    opacity: 0.28;
+  }
+  50% {
+    opacity: 0.7;
+  }
+}
+
+@keyframes scan-sweep {
+  0% {
+    transform: translateY(80px);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.85;
+  }
+  88% {
+    opacity: 0.85;
+  }
+  100% {
+    transform: translateY(1460px);
+    opacity: 0;
+  }
+}
+
+@keyframes ecg-draw {
+  to {
+    stroke-dashoffset: -180;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .anatomy-nerve-path,
+  .anatomy-heart-core,
+  .anatomy-heart-ripple,
+  .anatomy-skeleton-glow,
+  .anatomy-scan-beam,
+  .anatomy-ecg-line {
+    animation: none !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-toggle: 150ms;
+    --dur-panel: 150ms;
+    --dur-drawer: 150ms;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 150ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 150ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #fbf8ec !important;
+    background-image: none !important;
+    color: #0d165e !important;
+  }
+  .print-card {
+    border: 1px solid rgba(13, 22, 94, 0.16) !important;
+    box-shadow: none !important;
+    break-inside: avoid;
+  }
+}

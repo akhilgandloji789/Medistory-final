@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 420" width="1200" height="420" role="img" aria-label="MEDISTORY AI — Evidence-First Clinical History">
+  <defs>
+    <clipPath id="bgClip">
+      <rect x="0" y="0" width="1200" height="420" rx="28" />
+    </clipPath>
+  </defs>
+
+  <!-- Pure Daylight Lavender Canvas (universal rendering across GitHub, browsers & SVG viewers) -->
+  <rect x="0" y="0" width="1200" height="420" rx="28" fill="#F2F0FE" stroke="#DCD9F4" stroke-width="2" />
+
+  <!-- Layered Lavender Glow & Soft Waves cleanly clipped to rounded corners -->
+  <g clip-path="url(#bgClip)">
+    <ellipse cx="220" cy="90" rx="340" ry="220" fill="#E1DDFB" fill-opacity="0.72" />
+    <ellipse cx="1010" cy="80" rx="290" ry="190" fill="#D5D0F8" fill-opacity="0.58" />
+    <path d="M0 318 C 220 262, 420 370, 680 306 C 910 252, 1060 314, 1200 268 L 1200 420 L 0 420 Z" fill="#E2DFFA" />
+    <path d="M0 364 C 260 316, 480 396, 760 346 C 960 310, 1090 356, 1200 330 L 1200 420 L 0 420 Z" fill="#CCC7F6" fill-opacity="0.78" />
+  </g>
+  <rect x="0" y="0" width="1200" height="420" rx="28" fill="none" stroke="#DCD9F4" stroke-width="2" />
+
+  <!-- Top Row: Exact MedistoryLogo Pill + Live Cloud Badge -->
+  <g transform="translate(56, 36)">
+    <rect x="0" y="3" width="224" height="56" rx="28" fill="#5C58B2" fill-opacity="0.12" />
+    <rect x="0" y="0" width="224" height="56" rx="28" fill="#FFFFFF" stroke="#E2DFF9" stroke-width="1.5" />
+    <g transform="translate(16, 7) scale(0.58)">
+      <path d="M21 8H42L56 22V55C56 59.9706 51.9706 64 47 64H21C16.0294 64 12 59.9706 12 55V17C12 12.0294 16.0294 8 21 8Z" fill="#FFFFFF" stroke="#182343" stroke-width="4.2" stroke-linejoin="round" />
+      <path d="M42 8V18C42 20.2091 43.7909 22 46 22H56L42 8Z" fill="#B5B0EC" stroke="#182343" stroke-width="3.2" stroke-linejoin="round" />
+      <path d="M26 17V31M19 24H33" stroke="#182343" stroke-width="5.2" stroke-linecap="round" />
+      <path d="M11 33C2 46 14 52 57 29C27 48 11 45 11 33Z" fill="#A6C4B0" />
+      <line x1="23" y1="53" x2="45" y2="53" stroke="#182343" stroke-width="2.4" />
+      <circle cx="23" cy="53" r="3.4" fill="#63977A" />
+      <circle cx="34" cy="53" r="3.4" fill="#8E8AD8" />
+      <circle cx="45" cy="53" r="3.4" fill="#F8DF86" />
+    </g>
+    <text x="66" y="36" font-family="Inter, Manrope, system-ui, -apple-system, sans-serif" font-size="24" font-weight="800" letter-spacing="-0.8" fill="#182343">medistor<tspan fill="#8E8AD8">y</tspan></text>
+  </g>
+
+  <g transform="translate(794, 44)">
+    <rect x="0" y="3" width="350" height="40" rx="20" fill="#5C58B2" fill-opacity="0.12" />
+    <rect x="0" y="0" width="350" height="40" rx="20" fill="#FFFFFF" stroke="#E2DFF9" stroke-width="1.5" />
+    <circle cx="22" cy="20" r="5" fill="#63977A" />
+    <text x="37" y="24" font-family="Inter, system-ui, sans-serif" font-size="12.5" font-weight="700" fill="#242254">LIVE · Firebase Hosting + Render + Supabase</text>
+  </g>
+
+  <!-- Main Hero Headline -->
+  <text x="58" y="150" font-family="Manrope, Inter, system-ui, sans-serif" font-size="40" font-weight="800" letter-spacing="-1" fill="#242254">
+    See what matters most
+  </text>
+  <text x="58" y="196" font-family="Manrope, Inter, system-ui, sans-serif" font-size="40" font-weight="800" letter-spacing="-1" fill="#242254">
+    in every medical record.
+  </text>
+  <text x="58" y="236" font-family="Inter, system-ui, sans-serif" font-size="16" font-weight="500" fill="#4B4796">
+    Five Minutes, Ten Years of History — Evidence-first clinical timeline, contradiction verification,
+  </text>
+  <text x="58" y="260" font-family="Inter, system-ui, sans-serif" font-size="16" font-weight="500" fill="#4B4796">
+    and Pre-Materialized Summary RAG backed by Google Gemini, PostgreSQL RLS, and MedistoryID QR.
+  </text>
+
+  <!-- Floating Clarity Glass Metric Card -->
+  <g transform="translate(884, 118)">
+    <rect x="0" y="5" width="260" height="172" rx="24" fill="#5C58B2" fill-opacity="0.14" />
+    <rect x="0" y="0" width="260" height="172" rx="24" fill="#FFFFFF" stroke="#DCD9F4" stroke-width="1.5" />
+    <text x="22" y="34" font-family="Inter, system-ui, sans-serif" font-size="11" font-weight="700" letter-spacing="1.1" fill="#6E6D8A">EVIDENCE PIPELINE</text>
+    <circle cx="208" cy="54" r="24" fill="none" stroke="#EAE7FC" stroke-width="7" />
+    <circle cx="208" cy="54" r="24" fill="none" stroke="#5D59A8" stroke-width="7" stroke-linecap="round" stroke-dasharray="151" stroke-dashoffset="16" transform="rotate(-90 208 54)" />
+    <text x="208" y="59" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="12" font-weight="800" fill="#242254">100%</text>
+    <text x="22" y="64" font-family="Manrope, Inter, sans-serif" font-size="22" font-weight="800" fill="#242254">5-Min Brief</text>
+    <rect x="22" y="88" width="216" height="28" rx="14" fill="#F1EFFE" />
+    <text x="130" y="106" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="11" font-weight="600" fill="#4B4796">14 RLS Tables · Page + BBox Proof</text>
+    <rect x="22" y="124" width="216" height="28" rx="14" fill="#E9F5EE" />
+    <text x="130" y="142" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="11" font-weight="600" fill="#3D6B52">detailed_summary.txt · Cached RAG</text>
+  </g>
+
+  <!-- Bottom Feature iOS Pill Strip -->
+  <g transform="translate(56, 304)">
+    <rect x="0" y="4" width="218" height="44" rx="22" fill="#3B377E" fill-opacity="0.25" />
+    <rect x="0" y="0" width="218" height="44" rx="22" fill="#504C9C" />
+    <text x="109" y="27" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="13.5" font-weight="700" fill="#FFFFFF">medistory-1.web.app  →</text>
+
+    <rect x="234" y="3" width="196" height="44" rx="22" fill="#5C58B2" fill-opacity="0.12" />
+    <rect x="234" y="0" width="196" height="44" rx="22" fill="#FFFFFF" stroke="#E2DFF9" stroke-width="1.2" />
+    <text x="332" y="27" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="13" font-weight="700" fill="#242254">Gemini 3.5 Flash &amp; Lite</text>
+
+    <rect x="446" y="3" width="194" height="44" rx="22" fill="#5C58B2" fill-opacity="0.12" />
+    <rect x="446" y="0" width="194" height="44" rx="22" fill="#FFFFFF" stroke="#E2DFF9" stroke-width="1.2" />
+    <text x="543" y="27" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="13" font-weight="700" fill="#242254">Contradiction Radar</text>
+
+    <rect x="656" y="3" width="176" height="44" rx="22" fill="#5C58B2" fill-opacity="0.12" />
+    <rect x="656" y="0" width="176" height="44" rx="22" fill="#FFFFFF" stroke="#E2DFF9" stroke-width="1.2" />
+    <text x="744" y="27" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="13" font-weight="700" fill="#242254">MedistoryID QR</text>
+  </g>
+
+  <text x="58" y="388" font-family="Inter, system-ui, sans-serif" font-size="12" font-weight="500" fill="#4B4796">
+    AI-assisted clinical intelligence for clinician review, not a diagnosis. Synthetic patient records only · Responsive on Desktop &amp; iPhone 15 Pro.
+  </text>
+</svg>
