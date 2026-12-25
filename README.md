@@ -38,3 +38,25 @@ cd ../voice_pipeline && python -m pytest tests/
 cd ../ml && python -m pytest eval/test_voice_assistant.py
 cd ../frontend && npm test && npm run build
 ```
+
+## Trained model weights
+
+The trained Qwen2.5-VL QLoRA adapter weights are not stored in git. Each adapter zip on the release is about 196 MB, over GitHub's 100 MB file limit. They stay release assets on `akhilgandloji789/medistory-rx-model` release `v1.0.0`:
+
+| Release asset | Size | Unpacks to |
+|---|---|---|
+| `medistory_qwen25_vl_lora_step457.zip` | about 196 MB | `model/adapters/step457/adapter_model.safetensors` |
+| `medistory_qwen25_vl_lora_run2_ckpt300.zip` | about 196 MB | `model/adapters/run2_ckpt300/adapter_model.safetensors` |
+| `formulary_index.pkl` | about 39 MB | `model/formulary/formulary_index.pkl` |
+
+From the repository root:
+
+```bash
+python model/scripts/setup_weights.py --check     # report which weight files are present
+python model/scripts/setup_weights.py             # download from release v1.0.0 (private repo: set GITHUB_TOKEN or run gh auth login)
+python model/scripts/setup_weights.py --local-dir ~/Downloads   # use assets downloaded by hand
+```
+
+The weight files are gitignored (`model/**/*.safetensors`, `model/**/*.pkl`, `model/**/*.zip`). Do not commit them. If the weights are later mirrored to a Medistory-final release, they should be attached as release assets, not committed.
+
+Document extraction in the backend stays on Google Gemini. The Qwen adapters are the research model used through `model/inference/predict.py`.
