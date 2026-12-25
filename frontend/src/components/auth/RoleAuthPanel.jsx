@@ -269,22 +269,7 @@ export function RoleAuthPanel({
     setSubmitting(true)
     try {
       if (!isFirebaseConfigured) {
-        const endpoint = authMode === 'signup' ? '/auth/demo-signup' : '/auth/demo-login'
-        const res = await apiRequest(endpoint, {
-          method: 'POST',
-          skipAuth: true,
-          body: {
-            role: selectedRole,
-            email: email.trim(),
-            password,
-            full_name: fullName.trim(),
-            specialty: selectedRole === 'doctor' ? specialty.trim() : null,
-          },
-        })
-        window.localStorage.setItem(DEMO_TOKEN_KEY, res.access_token)
-        const me = await refreshProfile(res.access_token)
-        toast.success(`Signed in as ${me?.role || selectedRole}.`)
-        navigate(safeRedirect || roleHomePath(me?.role || selectedRole), { replace: true })
+        setErrorMsg('Firebase is not configured. Copy frontend/.env.example to frontend/.env and add the VITE_FIREBASE_* values.')
         return
       }
 
@@ -351,7 +336,7 @@ export function RoleAuthPanel({
     setGoogleLoading(true)
     try {
       if (!isFirebaseConfigured) {
-        await handleDemoQuickSignIn(selectedRole)
+        setErrorMsg('Firebase is not configured. Copy frontend/.env.example to frontend/.env and add the VITE_FIREBASE_* values.')
         return
       }
 
@@ -522,43 +507,6 @@ export function RoleAuthPanel({
             )
           })}
 
-          {!isFirebaseConfigured && (
-            <motion.div
-              className="pt-2"
-              initial={prefersReduced ? false : { opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{
-                duration: prefersReduced ? 0 : 0.36,
-                delay: prefersReduced ? 0 : 0.30,
-                ease: EASE_OUT,
-              }}
-            >
-              <motion.button
-                type="button"
-                disabled={submitting}
-                data-cursor="Sign in"
-                data-testid="enter-demo-workspace-btn"
-                onClick={() => handleDemoQuickSignIn(selectedRole)}
-                whileHover={prefersReduced ? undefined : { y: -1.5 }}
-                whileTap={prefersReduced ? undefined : { scale: 0.985 }}
-                className="btn-ios-secondary w-full min-h-[44px] text-xs sm:text-sm"
-              >
-                <AnimatePresence mode="wait" initial={false}>
-                  <motion.span
-                    key={`demo-cta-${selectedRole}`}
-                    initial={prefersReduced ? false : { opacity: 0, y: 5 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={prefersReduced ? undefined : { opacity: 0, y: -5 }}
-                    transition={{ duration: prefersReduced ? 0 : 0.18, ease: EASE_OUT }}
-                    className="inline-flex items-center gap-2"
-                  >
-                    Enter {activeRoleMeta.title} Demo Workspace
-                    <ArrowRight className="h-3.5 w-3.5" />
-                  </motion.span>
-                </AnimatePresence>
-              </motion.button>
-            </motion.div>
-          )}
         </div>
       )}
 
@@ -626,7 +574,7 @@ export function RoleAuthPanel({
                   <p className="text-xs text-[#535775] mt-0.5">
                     {isFirebaseConfigured
                       ? 'Authenticated with Firebase Auth'
-                      : 'Demo auth active — use any email or quick access'}
+                      : 'Add Firebase keys in frontend/.env to sign in'}
                   </p>
                 </motion.div>
               </AnimatePresence>
@@ -847,7 +795,7 @@ export function RoleAuthPanel({
                         ? 'Connecting...'
                         : isFirebaseConfigured
                           ? 'Continue with Google'
-                          : `Quick Demo Sign-In (${activeRoleMeta.title})`}
+                          : 'Continue with Google'}
                     </span>
                   </motion.button>
                 </div>

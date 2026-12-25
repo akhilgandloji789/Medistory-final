@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { onAuthStateChanged, signOut as firebaseSignOut } from 'firebase/auth'
-import { firebaseAuth } from '../lib/firebase'
+import { firebaseAuth, isFirebaseConfigured } from '../lib/firebase'
 import { supabase } from '../lib/supabase'
 import { apiRequest } from '../lib/api'
 import { useToast } from './ToastContext'
@@ -44,7 +44,9 @@ export function AuthProvider({ children }) {
   const signOut = useCallback(
     async (reason) => {
       if (idleTimerRef.current) clearTimeout(idleTimerRef.current)
-      await Promise.allSettled([firebaseSignOut(firebaseAuth), supabase.auth.signOut()])
+      const ops = [supabase.auth.signOut()]
+      if (isFirebaseConfigured) ops.push(firebaseSignOut(firebaseAuth))
+      await Promise.allSettled(ops)
       setSession(null)
       setProfile(null)
       if (reason === 'idle') {
@@ -58,7 +60,8 @@ export function AuthProvider({ children }) {
     let active = true
 
     // Primary auth listener: Firebase Authentication (Email/Password & Google Sign-In)
-    const unsubscribeFirebase = onAuthStateChanged(firebaseAuth, async (fbUser) => {
+    const unsubscribeFirebase = isFirebaseConfigured
+      ? onAuthStateChanged(firebaseAuth, async (fbUser) => {
       if (!active) return
       if (fbUser) {
         try {
@@ -92,6 +95,16 @@ export function AuthProvider({ children }) {
         if (active) setLoading(false)
       }
     })
+      : (() => {
+          supabase.auth.getSession().then(({ data }) => {
+            if (!active) return
+            const sbSession = data?.session || null
+            setSession(sbSession)
+            if (!sbSession) setProfile(null)
+            setLoading(false)
+          })
+          return () => {}
+        })()
 
     // Keep Supabase subscription synchronous for invite/reset links
     const { data: sbListener } = supabase.auth.onAuthStateChange((_event, newSession) => {

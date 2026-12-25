@@ -202,7 +202,7 @@ export function parseVoiceIntent(rawText, { role = null, pathname = '/' } = {}) 
     return {
       type: 'navigate',
       to: '/signin',
-      label: 'Sign in first to upload reports or capture prescriptions. Opening Sign In.',
+      label: 'Sign in first to upload reports or prescription photos. Opening Sign In.',
     }
   }
 

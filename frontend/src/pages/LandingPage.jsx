@@ -22,7 +22,7 @@ const WORKFLOW_STEPS = [
   },
   {
     step: '02',
-    title: 'Upload or capture a report',
+    title: 'Upload a report',
     detail: 'Attach medical PDFs or prescription photos by file upload.',
   },
   {
@@ -149,7 +149,7 @@ export function LandingPage() {
                   See what matters most in every medical record.
                 </h1>
                 <p className="hero-enter-d3 text-base sm:text-lg text-[#4B5172] leading-relaxed max-w-lg">
-                  Connect scattered medical PDFs and captured prescriptions into a verified timeline, surface record conflicts with source citations, and review a focused 20-second clinical brief.
+                  Connect scattered medical PDFs and uploaded prescriptions into a verified timeline, surface record conflicts with source citations, and review a focused 20-second clinical brief.
                 </p>
                 <div className="hero-enter-d4 flex flex-wrap items-center gap-3 pt-1">
                   <Link
