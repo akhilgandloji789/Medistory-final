@@ -38,8 +38,10 @@ import {
   VOICE_DEMO_CHIPS,
   VOICE_LANGUAGES,
   buildSearchSummary,
+  getStandaloneMicUrl,
   parseVoiceIntent,
   pickPreferredFemaleVoice,
+  resolveMicBlockedMessage,
 } from './voiceCommands.js'
 
 test('detectAnatomyGender prioritizes explicit sex from record', () => {
@@ -295,6 +297,28 @@ test('voiceCommands parses local navigation routes, picks female voices, and rep
   assert.equal(parseVoiceIntent('scroll down').direction, 'down')
   assert.equal(parseVoiceIntent('scroll up').direction, 'up')
   assert.equal(parseVoiceIntent('thyroid').type, 'search')
+
+  // Clinical phrases containing navigation keywords must always SEARCH, never navigate/scroll
+  for (const phrase of [
+    'back pain',
+    'lower back pain',
+    'down syndrome',
+    'follow up',
+    'check up',
+    'home medication',
+    'home blood pressure',
+    'cardiac history',
+  ]) {
+    const parsed = parseVoiceIntent(phrase, { role: 'doctor', pathname: '/doctor' })
+    assert.equal(parsed.type, 'search', `Expected "${phrase}" to search, got ${parsed.type}`)
+    assert.equal(parsed.query, phrase)
+  }
+
+  // Standalone iframe fallback URL & clear embedded-preview messaging
+  // The standalone link stays on this site's own origin, never an external preview host
+  assert.equal(getStandaloneMicUrl('/doctor/history', '?tab=1', '#top'), '/doctor/history?tab=1#top')
+  assert.match(resolveMicBlockedMessage({ inIframe: true, lang: 'en-IN' }), /standalone tab/i)
+  assert.match(resolveMicBlockedMessage({ inIframe: false, lang: 'en-IN' }), /address bar/i)
 
   const femaleVoice = pickPreferredFemaleVoice(
     [
