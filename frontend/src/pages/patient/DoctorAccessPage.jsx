@@ -79,7 +79,7 @@ export function DoctorAccessPage() {
         <section className="daylight-lavender-card relative overflow-hidden p-6">
           <DaylightWaveBackdrop variant="lavender" />
           <div className="relative z-10">
-            <h2 className="font-display text-base font-semibold text-primary-navy">
+            <h2 className="font-display text-base font-bold text-primary-navy">
               Share Records with a Doctor
             </h2>
             <p className="text-xs text-secondary-navy/90 mt-1">
@@ -119,7 +119,7 @@ export function DoctorAccessPage() {
               <div key={row.id} className="p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div>
                   <div className="flex items-center gap-2.5">
-                    <h2 className="font-display text-base font-semibold text-primary-navy">
+                    <h2 className="font-display text-base font-bold text-primary-navy">
                       {row.doctor?.full_name || 'Assigned Doctor'}
                     </h2>
                     <span

@@ -44,12 +44,12 @@ export function SetPasswordPage({ mode = 'reset' }) {
   }
 
   return (
-    <div className="relative min-h-dvh bg-parchment flex items-center justify-center px-4 py-12">
-      <div className="relative w-full max-w-md rounded-[6px] bg-parchment-elevated p-8 hairline">
+    <div className="relative z-10 min-h-screen flex items-center justify-center px-4 py-12">
+      <div className="relative w-full max-w-md rounded-[32px] bg-white/75 p-8 shadow-[0_20px_50px_rgba(92,88,178,0.18)] backdrop-blur-md">
           <div className="mb-4">
             <MedistoryLogo size="sm" />
           </div>
-          <h1 className="font-display text-3xl text-ink">
+          <h1 className="font-display text-2xl font-bold text-primary-navy">
             {mode === 'invite' ? 'Accept invitation & set password' : 'Set new password'}
           </h1>
           <p className="mt-1 text-sm text-muted-slate">

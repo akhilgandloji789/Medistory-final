@@ -25,7 +25,6 @@ import {
 import { apiRequest } from '../../lib/api'
 import { useToast } from '../../context/ToastContext'
 import { EmptyState, ErrorState, LoadingSkeleton } from '../ui/States'
-import { useClinicalFocus } from '../../context/ClinicalFocusContext'
 
 const CATEGORIES = [
   { id: 'all', label: 'All' },
@@ -172,10 +171,8 @@ function MilestoneCard({
   onToggleExpand,
   onSelectItem,
   onOpenDocument,
-  highlightFactIds = [],
 }) {
   const title = formatMilestoneTitle(milestone)
-  const highlightSet = new Set(highlightFactIds)
   const displayDate = formatDisplayDate(milestone.eventDate, milestone.datePrecision)
   const status = getMilestoneStatus(milestone.items)
   const primaryCategory =
@@ -186,17 +183,17 @@ function MilestoneCard({
   const hiddenCount = Math.max(0, milestone.items.length - 4)
 
   return (
-    <article className="rounded-[6px] cobalt-scanlines p-6 text-parchment">
+    <article className="rounded-[22px] border border-[#0E1978] bg-[#1525A8] p-6 text-[#F6F2DF] shadow-soft transition-[box-shadow,border-color,transform] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex items-start gap-3.5 min-w-0">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[6px] bg-parchment-elevated/18 text-parchment">
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/18 text-white">
             <Icon className="h-5 w-5" />
           </div>
           <div className="min-w-0">
-            <h3 className="font-display text-lg sm:text-xl font-semibold leading-snug text-parchment truncate">
+            <h3 className="font-display text-lg sm:text-xl font-bold leading-snug text-white truncate">
               {title}
             </h3>
-            <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-medium text-parchment/85">
+            <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-medium text-white/85">
               <span>{displayDate}</span>
               {milestone.hospitalName && (
                 <>
@@ -208,7 +205,7 @@ function MilestoneCard({
           </div>
         </div>
 
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-parchment-elevated/18 px-3.5 py-1 text-xs font-semibold text-parchment">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-white/18 px-3.5 py-1 text-xs font-semibold text-white">
           {status.icon === 'help' ? (
             <HelpCircle className="h-3.5 w-3.5 shrink-0" />
           ) : (
@@ -227,12 +224,10 @@ function MilestoneCard({
               key={`${item.entry_type}-${item.id}`}
               type="button"
               onClick={() => onSelectItem(item)}
-              className={`w-full text-left rounded-full px-4 py-2.5 text-xs flex items-center justify-between gap-2.5 hover:bg-parchment-elevated/25 text-parchment transition-colors ${
-                highlightSet.has(item.id) ? 'bg-highlight text-ink' : 'bg-parchment-elevated/16'
-              }`}
+              className="w-full text-left rounded-full px-4 py-2.5 text-xs flex items-center justify-between gap-2.5 bg-white/16 hover:bg-white/25 text-white transition-colors"
             >
               <span className="truncate font-medium">{formatFactSummary(item)}</span>
-              <span className="shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-semibold bg-parchment-elevated/20 text-parchment">
+              <span className="shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-semibold bg-white/20 text-white">
                 {catLabel}
               </span>
             </button>
@@ -244,7 +239,7 @@ function MilestoneCard({
         <button
           type="button"
           onClick={onToggleExpand}
-          className="inline-flex items-center justify-center gap-1.5 rounded-full bg-parchment-elevated px-3.5 sm:px-4 py-2 min-h-[40px] sm:min-h-[36px] text-xs font-semibold text-[#0D165E] hover:bg-parchment-elevated/95 shadow-sm whitespace-nowrap"
+          className="inline-flex items-center justify-center gap-1.5 rounded-full bg-white px-3.5 sm:px-4 py-2 min-h-[40px] sm:min-h-[36px] text-xs font-semibold text-[#23224C] hover:bg-white/95 shadow-sm whitespace-nowrap"
         >
           <span>
             {isExpanded
@@ -262,7 +257,7 @@ function MilestoneCard({
           <button
             type="button"
             onClick={() => onOpenDocument(milestone.documentId, milestone.primaryPage, null, '')}
-            className="inline-flex items-center justify-center gap-1.5 rounded-full bg-parchment-elevated px-3.5 sm:px-4 py-2 min-h-[40px] sm:min-h-[36px] text-xs font-semibold text-[#0D165E] hover:bg-parchment-elevated/95 shadow-sm whitespace-nowrap"
+            className="inline-flex items-center justify-center gap-1.5 rounded-full bg-white px-3.5 sm:px-4 py-2 min-h-[40px] sm:min-h-[36px] text-xs font-semibold text-[#23224C] hover:bg-white/95 shadow-sm whitespace-nowrap"
           >
             <span className="sm:hidden">View Report</span>
             <span className="hidden sm:inline">View Original Report</span>
@@ -291,7 +286,6 @@ export function TimelineTab({ patientId, canEditFacts = true, onOpenDocument }) 
   const [editing, setEditing] = useState(false)
   const [editForm, setEditForm] = useState({ value: '', unit: '', dosage: '', frequency: '', note: '' })
   const toast = useToast()
-  const focus = useClinicalFocus()
 
   const loadTimeline = async () => {
     setLoading(true)
@@ -374,7 +368,7 @@ export function TimelineTab({ patientId, canEditFacts = true, onOpenDocument }) 
       {/* Minimal Borderless Filter Bar */}
       <section className="daylight-card p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2 text-xs font-semibold tracking-normal text-muted-slate">
+          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-slate">
             <Filter className="h-4 w-4 text-secondary-navy" />
             Timeline Filters
           </div>
@@ -383,9 +377,9 @@ export function TimelineTab({ patientId, canEditFacts = true, onOpenDocument }) 
             <button
               type="button"
               onClick={() => setSortOrder('asc')}
-              className={`rounded-full px-3 py-1.5 min-h-[34px] text-xs font-semibold text-center whitespace-nowrap transition-all ${
+              className={`rounded-full px-3 py-1.5 min-h-[34px] text-xs font-semibold text-center whitespace-nowrap transition-[background-color,color,box-shadow] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none ${
                 sortOrder === 'asc'
-                  ? 'bg-[#1525A8] text-parchment shadow-sm'
+                  ? 'bg-[#6D62EC] text-white shadow-sm'
                   : 'text-muted-slate hover:text-primary-navy'
               }`}
             >
@@ -394,9 +388,9 @@ export function TimelineTab({ patientId, canEditFacts = true, onOpenDocument }) 
             <button
               type="button"
               onClick={() => setSortOrder('desc')}
-              className={`rounded-full px-3 py-1.5 min-h-[34px] text-xs font-semibold text-center whitespace-nowrap transition-all ${
+              className={`rounded-full px-3 py-1.5 min-h-[34px] text-xs font-semibold text-center whitespace-nowrap transition-[background-color,color,box-shadow] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none ${
                 sortOrder === 'desc'
-                  ? 'bg-[#1525A8] text-parchment shadow-sm'
+                  ? 'bg-[#6D62EC] text-white shadow-sm'
                   : 'text-muted-slate hover:text-primary-navy'
               }`}
             >
@@ -411,9 +405,9 @@ export function TimelineTab({ patientId, canEditFacts = true, onOpenDocument }) 
               key={cat.id}
               type="button"
               onClick={() => setCategory(cat.id)}
-              className={`rounded-full px-4 py-1.5 text-xs font-semibold transition-all ${
+              className={`rounded-full px-4 py-1.5 text-xs font-semibold transition-[background-color,color,box-shadow] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none ${
                 category === cat.id
-                  ? 'bg-primary-navy text-parchment '
+                  ? 'bg-primary-navy text-white shadow-pill'
                   : 'bg-pale-lavender/85 text-ink hover:bg-soft-lavender/70'
               }`}
             >
@@ -488,15 +482,15 @@ export function TimelineTab({ patientId, canEditFacts = true, onOpenDocument }) 
         <div className="space-y-6">
           {/* Lavender Time-Slider Bar + Focused Milestone Card */}
           {activeMilestone && (
-            <section className="rounded-[6px] bg-gradient-to-br from-[#FBF8EC] via-[#ECE6CC] to-[#ECE6CC] p-6 sm:p-7 shadow-[0_18px_46px_-14px_rgba(109,98,236,0.28)] space-y-6">
+            <section className="rounded-[28px] bg-gradient-to-br from-[#F4F1FE] via-[#ECE7FD] to-[#E2DBFC] p-6 sm:p-7 shadow-[0_18px_46px_-14px_rgba(109,98,236,0.28)] space-y-6">
               {/* Top Time / Timer Header */}
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <div className="flex items-center gap-3">
-                  <div className="flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-br from-[#1525A8] to-[#101E8E] text-parchment shadow-[0_6px_18px_rgba(107,94,232,0.35)]">
+                  <div className="flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-br from-[#9D95F2] to-[#6B5EE8] text-white shadow-[0_6px_18px_rgba(107,94,232,0.35)]">
                     <Calendar className="h-5 w-5" />
                   </div>
                   <div>
-                    <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#1525A8]">
+                    <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#535775]">
                       Lavender Timeline Scrubber · Step {safeIndex + 1} of {milestones.length}
                     </p>
                     <p className="font-display text-lg sm:text-xl font-extrabold text-primary-navy">
@@ -518,7 +512,7 @@ export function TimelineTab({ patientId, canEditFacts = true, onOpenDocument }) 
                       setActiveIndex((i) => Math.max(0, i - 1))
                     }}
                     aria-label="Previous report date"
-                    className="flex h-9 w-9 items-center justify-center rounded-full bg-parchment-elevated text-primary-navy  hover:bg-parchment-elevated disabled:opacity-40"
+                    className="flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-primary-navy shadow-card hover:bg-white disabled:opacity-40"
                   >
                     <ChevronLeft className="h-4 w-4" />
                   </button>
@@ -526,7 +520,7 @@ export function TimelineTab({ patientId, canEditFacts = true, onOpenDocument }) 
                     type="button"
                     disabled={milestones.length <= 1}
                     onClick={() => setIsPlaying((p) => !p)}
-                    className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#8E84EE] to-[#6557E5] px-4 py-2 text-xs font-semibold text-parchment shadow-[0_6px_18px_rgba(101,87,229,0.35)] disabled:opacity-50"
+                    className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#8E84EE] to-[#6557E5] px-4 py-2 text-xs font-bold text-white shadow-[0_6px_18px_rgba(101,87,229,0.35)] disabled:opacity-50"
                   >
                     {isPlaying ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
                     <span>{isPlaying ? 'Pause' : 'Play'}</span>
@@ -539,7 +533,7 @@ export function TimelineTab({ patientId, canEditFacts = true, onOpenDocument }) 
                       setActiveIndex((i) => Math.min(milestones.length - 1, i + 1))
                     }}
                     aria-label="Next report date"
-                    className="flex h-9 w-9 items-center justify-center rounded-full bg-parchment-elevated text-primary-navy  hover:bg-parchment-elevated disabled:opacity-40"
+                    className="flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-primary-navy shadow-card hover:bg-white disabled:opacity-40"
                   >
                     <ChevronRight className="h-4 w-4" />
                   </button>
@@ -551,17 +545,17 @@ export function TimelineTab({ patientId, canEditFacts = true, onOpenDocument }) 
                 <div className="relative flex items-center h-9 select-none">
                   {/* Track Background */}
                   <div className="w-full h-3.5 rounded-full bg-[#D7D0F8] overflow-hidden shadow-inner">
-                    {/* Active Lavender Gradient Fill */}
+                    {/* Active Lavender Gradient Fill (GPU scaleX only) */}
                     <div
-                      className="h-full rounded-full bg-gradient-to-r from-[#B4ACF7] via-[#8376EF] to-[#1525A8] transition-all duration-200"
-                      style={{ width: `${sliderPct}%` }}
+                      className="h-full w-full origin-left rounded-full bg-[#1525A8] transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none"
+                      style={{ transform: `scaleX(${Math.max(0, Math.min(1, sliderPct / 100))})` }}
                     />
                   </div>
 
                   {/* Visual Lavender Scrubber Thumb */}
                   <div
                     aria-hidden="true"
-                    className="pointer-events-none absolute top-1/2 -translate-y-1/2 -translate-x-1/2 flex h-7 w-7 items-center justify-center rounded-full bg-parchment-elevated border-[5px] border-cobalt"
+                    className="pointer-events-none absolute top-1/2 -translate-y-1/2 -translate-x-1/2 flex h-7 w-7 items-center justify-center rounded-full bg-white border-[5px] border-[#6D5DF0] shadow-[0_6px_20px_rgba(92,74,232,0.5)] motion-reduce:transition-none"
                     style={{ left: `${sliderPct}%` }}
                   />
 
@@ -594,10 +588,10 @@ export function TimelineTab({ patientId, canEditFacts = true, onOpenDocument }) 
                           setIsPlaying(false)
                           setActiveIndex(idx)
                         }}
-                        className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all ${
+                        className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-[background-color,color,box-shadow] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none ${
                           active
-                            ? 'bg-[#1525A8] text-parchment shadow-[0_6px_16px_rgba(89,71,238,0.35)]'
-                            : 'bg-parchment-elevated text-secondary-navy hover:bg-parchment-elevated'
+                            ? 'bg-[#1525A8] text-[#F6F2DF] shadow-pill'
+                            : 'bg-white/80 text-secondary-navy hover:bg-white'
                         }`}
                       >
                         {labelDate}
@@ -614,7 +608,6 @@ export function TimelineTab({ patientId, canEditFacts = true, onOpenDocument }) 
                 onToggleExpand={() => toggleExpand(activeMilestone.key)}
                 onSelectItem={openItem}
                 onOpenDocument={onOpenDocument}
-                highlightFactIds={focus.highlightFactIds}
               />
             </section>
           )}
@@ -623,7 +616,7 @@ export function TimelineTab({ patientId, canEditFacts = true, onOpenDocument }) 
           {data.date_unknown.length > 0 && (
             <section className="daylight-card overflow-hidden p-5 space-y-3">
               <div className="flex items-center justify-between gap-2">
-                <h3 className="font-display text-sm font-semibold text-primary-navy">Date Unknown</h3>
+                <h3 className="font-display text-sm font-bold text-primary-navy">Date Unknown</h3>
                 <span className="rounded-full bg-soft-yellow/60 px-3 py-1 text-xs font-semibold text-primary-navy">
                   {data.date_unknown.length} entries without report date
                 </span>
@@ -634,7 +627,7 @@ export function TimelineTab({ patientId, canEditFacts = true, onOpenDocument }) 
                     key={`${item.entry_type}-${item.id}`}
                     type="button"
                     onClick={() => openItem(item)}
-                    className="w-full text-left rounded-[5px] bg-[#F1F2FA]/90 hover:bg-[#E7E9F8] px-4 py-3 flex items-center justify-between gap-3 transition-colors"
+                    className="w-full text-left rounded-[18px] bg-[#F1F2FA]/90 hover:bg-[#E7E9F8] px-4 py-3 flex items-center justify-between gap-3 transition-colors"
                   >
                     <div className="min-w-0">
                       <p className="text-sm font-semibold text-primary-navy truncate">
@@ -657,19 +650,21 @@ export function TimelineTab({ patientId, canEditFacts = true, onOpenDocument }) 
       {/* Evidence & Verification Inspector Modal */}
       {selected && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#0D165E]/45  p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#181736]/45 backdrop-blur-sm p-4 overscroll-contain"
           onClick={() => setSelected(null)}
         >
           <aside
-            className="w-full max-w-lg rounded-[6px] bg-parchment-elevated/95 backdrop-blur-xl p-6 shadow-[0_24px_64px_rgba(36,34,84,0.28)] space-y-4 max-h-[90vh] overflow-y-auto"
+            role="dialog"
+            aria-modal="true"
+            className="w-full max-w-lg rounded-[26px] bg-white/95 backdrop-blur-xl p-6 shadow-[0_24px_64px_rgba(36,34,84,0.28)] space-y-4 max-h-[90vh] overflow-y-auto overscroll-contain"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-3">
               <div>
-                <span className="rounded-full bg-pale-lavender px-2.5 py-0.5 text-[11px] font-semibold tracking-normal text-secondary-navy">
+                <span className="rounded-full bg-pale-lavender px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-secondary-navy">
                   {selected.category.replace('_', ' ')}
                 </span>
-                <h3 className="font-display text-lg font-semibold text-primary-navy mt-1.5">
+                <h3 className="font-display text-lg font-bold text-primary-navy mt-1.5">
                   {selected.name}
                 </h3>
               </div>
@@ -692,7 +687,7 @@ export function TimelineTab({ patientId, canEditFacts = true, onOpenDocument }) 
               </div>
             )}
 
-            <dl className="grid grid-cols-2 gap-3 rounded-[5px] bg-[#F4F3FC] p-4 text-xs">
+            <dl className="grid grid-cols-2 gap-3 rounded-[18px] bg-[#F4F3FC] p-4 text-xs">
               <div>
                 <dt className="text-muted-slate">Report Date</dt>
                 <dd className="font-semibold text-ink mt-0.5">
@@ -725,8 +720,8 @@ export function TimelineTab({ patientId, canEditFacts = true, onOpenDocument }) 
               )}
             </dl>
 
-            <div className="rounded-[5px] bg-pale-lavender/80 p-4">
-              <p className="text-[11px] font-semibold tracking-normal text-secondary-navy">
+            <div className="rounded-[18px] bg-pale-lavender/80 p-4">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-secondary-navy">
                 Verbatim Source Quote
               </p>
               <p className="mt-1 text-xs text-ink leading-relaxed">“{selected.source_text}”</p>
@@ -773,7 +768,7 @@ export function TimelineTab({ patientId, canEditFacts = true, onOpenDocument }) 
                 </div>
 
                 {editing && (
-                  <div className="rounded-[5px] bg-[#F4F3FC] p-4 space-y-2.5 text-xs">
+                  <div className="rounded-[18px] bg-[#F4F3FC] p-4 space-y-2.5 text-xs">
                     <div className="grid grid-cols-2 gap-2">
                       <input
                         type="text"

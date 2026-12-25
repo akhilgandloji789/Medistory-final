@@ -91,7 +91,7 @@ export function AdminPatientsPage() {
     >
       <div className="grid gap-6 lg:grid-cols-12">
         <section className="lg:col-span-5 daylight-card p-6 h-fit">
-          <h2 className="font-display text-base font-semibold text-primary-navy">Create Synthetic Patient</h2>
+          <h2 className="font-display text-base font-bold text-primary-navy">Create Synthetic Patient</h2>
           <form onSubmit={handleCreate} className="mt-4 space-y-3">
             <div className="grid gap-3 sm:grid-cols-2">
               <div>

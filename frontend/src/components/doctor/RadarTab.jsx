@@ -4,6 +4,7 @@ import { AlertCircle, AlertTriangle, CheckCircle2, ExternalLink, RotateCcw } fro
 import { apiRequest } from '../../lib/api'
 import { useToast } from '../../context/ToastContext'
 import { EmptyState, ErrorState, LoadingSkeleton } from '../ui/States'
+import { SlidingToggle } from '../ui/SlidingToggle'
 
 export function ContradictionSeverityPill({ signal, severity, status }) {
   if (signal === 'green' || status === 'resolved' || status === 'reviewed') {
@@ -47,16 +48,16 @@ export function ContradictionCard({
             {patientBadge && (
               <Link
                 to={`/doctor/patients/${patientBadge.id}?tab=radar`}
-                className="rounded-full bg-primary-navy px-3 py-0.5 text-[11px] font-semibold text-parchment hover:opacity-90"
+                className="rounded-full bg-primary-navy px-3 py-0.5 text-[11px] font-semibold text-white hover:opacity-90"
               >
                 {patientBadge.full_name} ({patientBadge.patient_code})
               </Link>
             )}
-            <span className="rounded-full bg-pale-lavender px-2.5 py-0.5 text-[11px] font-mono font-semibold tracking-normal text-secondary-navy">
+            <span className="rounded-full bg-pale-lavender px-2.5 py-0.5 text-[11px] font-mono font-semibold uppercase tracking-wider text-secondary-navy">
               {item.type.replaceAll('_', ' ')}
             </span>
           </div>
-          <p className="text-sm sm:text-base font-semibold text-primary-navy">{item.explanation}</p>
+          <p className="text-sm sm:text-base font-bold text-primary-navy">{item.explanation}</p>
         </div>
         <ContradictionSeverityPill signal={item.ui_signal} severity={item.severity} status={item.status} />
       </div>
@@ -225,26 +226,19 @@ export function RadarTab({ patientId, onOpenDocument, onUpdated }) {
   return (
     <div className="space-y-4">
       <div className="daylight-card p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="grid grid-cols-3 gap-2 w-full sm:w-auto sm:inline-flex">
-          {[
-            { id: 'all', label: `All (${items.length})` },
-            { id: 'open', label: `Open (${openItems.length})` },
-            { id: 'verified', label: `Verified (${verifiedItems.length})` },
-          ].map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setFilter(tab.id)}
-              className={`rounded-full px-3 py-2 min-h-[38px] text-xs font-semibold text-center whitespace-nowrap transition-all ${
-                filter === tab.id
-                  ? 'bg-primary-navy text-parchment '
-                  : 'bg-pale-lavender/80 text-primary-navy hover:bg-soft-lavender/70'
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
+        <SlidingToggle
+          variant="cream"
+          size="sm"
+          ariaLabel="Filter patient contradictions"
+          value={filter}
+          onChange={setFilter}
+          className="w-full sm:w-auto"
+          options={[
+            { id: 'all', label: 'All', badge: items.length, cursorLabel: 'Filter' },
+            { id: 'open', label: 'Open', badge: openItems.length, badgeAlert: openItems.length > 0, cursorLabel: 'Filter' },
+            { id: 'verified', label: 'Verified', badge: verifiedItems.length, cursorLabel: 'Filter' },
+          ]}
+        />
         <p className="text-xs text-muted-slate px-2">
           {verifiedItems.length} of {items.length} contradiction{items.length === 1 ? '' : 's'} verified
         </p>

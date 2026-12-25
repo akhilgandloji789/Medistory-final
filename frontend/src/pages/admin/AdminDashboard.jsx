@@ -62,10 +62,10 @@ export function AdminDashboard() {
                     <div className={`inline-flex h-11 w-11 items-center justify-center rounded-full ${item.accent}`}>
                       <Icon className="h-5 w-5" />
                     </div>
-                    <p className="mt-4 text-xs font-medium tracking-normal text-muted-slate">
+                    <p className="mt-4 text-xs font-medium uppercase tracking-wider text-muted-slate">
                       {item.label}
                     </p>
-                    <p className="mt-1 font-display text-2xl font-semibold text-primary-navy">{item.value}</p>
+                    <p className="mt-1 font-display text-2xl font-bold text-primary-navy">{item.value}</p>
                   </div>
                 </div>
               )
@@ -77,7 +77,7 @@ export function AdminDashboard() {
               <DaylightWaveBackdrop variant="lavender" />
               <div className="relative z-10 flex items-center justify-between gap-2">
                 <div>
-                  <h2 className="font-display text-base font-semibold text-primary-navy">
+                  <h2 className="font-display text-base font-bold text-primary-navy">
                     Document Pipeline Breakdown
                   </h2>
                   <p className="text-xs text-muted-slate mt-0.5">
@@ -91,14 +91,14 @@ export function AdminDashboard() {
               <div className="relative z-10 mt-6 h-64 w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={chartData} margin={{ top: 10, right: 16, left: -12, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(13,22,94,0.16)" vertical={false} />
+                    <CartesianGrid strokeDasharray="3 3" stroke="#E9E6E2" vertical={false} />
                     <XAxis dataKey="status" tick={{ fill: '#77788A', fontSize: 12 }} axisLine={false} tickLine={false} />
                     <YAxis allowDecimals={false} tick={{ fill: '#77788A', fontSize: 12 }} axisLine={false} tickLine={false} />
                     <Tooltip
                       contentStyle={{
                         borderRadius: '18px',
-                        border: '1px solid rgba(13,22,94,0.16)',
-                        backgroundColor: '#FBF8EC',
+                        border: '1px solid #E9E6E2',
+                        backgroundColor: '#FFFFFF',
                         fontSize: '12px',
                       }}
                     />
@@ -108,10 +108,10 @@ export function AdminDashboard() {
                           key={entry.status || idx}
                           fill={
                             entry.status === 'done'
-                              ? '#FDE68A'
+                              ? '#F8DF86'
                               : entry.status === 'failed'
-                              ? '#B91C1C'
-                              : '#1525A8'
+                              ? '#D95353'
+                              : '#D9D8F7'
                           }
                         />
                       ))}
@@ -124,12 +124,12 @@ export function AdminDashboard() {
             <section className="lg:col-span-4 daylight-navy-card relative overflow-hidden p-6 flex flex-col justify-between">
               <DaylightWaveBackdrop variant="navy" />
               <div className="relative z-10 space-y-2">
-                <h2 className="font-display text-xl font-semibold">Zero Clinical Access</h2>
+                <h2 className="font-display text-xl font-bold">Zero Clinical Access</h2>
                 <p className="text-sm text-soft-lavender/90 leading-relaxed">
                   Admins manage clinicians, consent, and audit logs—blocked from clinical notes and PDFs.
                 </p>
               </div>
-              <div className="relative z-10 mt-6 rounded-full bg-parchment-elevated/10 px-4 py-2 text-xs font-medium text-soft-yellow w-fit">
+              <div className="relative z-10 mt-6 rounded-full bg-white/10 px-4 py-2 text-xs font-medium text-soft-yellow w-fit">
                 RLS + Service Guard Active
               </div>
             </section>

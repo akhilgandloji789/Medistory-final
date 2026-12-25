@@ -1,0 +1,393 @@
+/**
+ * Pure local voice navigation, search query parsing, female voice selection,
+ * and honest clinical search-summary helpers for Medistory.
+ * Zero LLM calls, zero external keys — runs 100% locally in the browser.
+ */
+
+export const VOICE_LANGUAGES = [
+  { id: 'en-IN', short: 'EN', label: 'English (India)' },
+  { id: 'hi-IN', short: 'हिंदी', label: 'Hindi (India)' },
+  { id: 'te-IN', short: 'తెలుగు', label: 'Telugu (India)' },
+]
+
+export const VOICE_DEMO_CHIPS = [
+  { id: 'thyroid', label: 'thyroid' },
+  { id: 'diabetes', label: 'diabetes' },
+  { id: 'blood-pressure', label: 'blood pressure' },
+]
+
+const FEMALE_VOICE_HINTS = [
+  'heera',
+  'lekha',
+  'neerja',
+  'priya',
+  'shruti',
+  'veena',
+  'kalpana',
+  'swara',
+  'aditi',
+  'raveena',
+  'samantha',
+  'victoria',
+  'karen',
+  'moira',
+  'tessa',
+  'fiona',
+  'zira',
+  'aria',
+  'jenny',
+  'female',
+  'woman',
+]
+
+function normalizeUtterance(text) {
+  return String(text || '')
+    .toLowerCase()
+    .replace(/[.?!,;:]+$/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+/**
+ * Selects the best available browser SpeechSynthesisVoice for the requested BCP-47 locale,
+ * strongly preferring a female voice when available.
+ */
+export function pickPreferredFemaleVoice(voices = [], langCode = 'en-IN') {
+  if (!Array.isArray(voices) || voices.length === 0) return null
+  const target = String(langCode || 'en-IN').toLowerCase()
+  const baseLang = target.split('-')[0]
+
+  const isFemale = (voice) => {
+    const name = `${voice?.name || ''} ${voice?.voiceURI || ''}`.toLowerCase()
+    return FEMALE_VOICE_HINTS.some((hint) => name.includes(hint))
+  }
+
+  const exactMatch = voices.filter((v) => String(v?.lang || '').toLowerCase() === target)
+  const exactFemale = exactMatch.find(isFemale)
+  if (exactFemale) return exactFemale
+  if (exactMatch[0]) return exactMatch[0]
+
+  const baseMatch = voices.filter((v) => String(v?.lang || '').toLowerCase().startsWith(baseLang))
+  const baseFemale = baseMatch.find(isFemale)
+  if (baseFemale) return baseFemale
+  if (baseMatch[0]) return baseMatch[0]
+
+  const anyFemale = voices.find(isFemale)
+  if (anyFemale) return anyFemale
+
+  return voices[0] || null
+}
+
+/**
+ * Parses a spoken or typed voice command locally (no LLM) and maps navigation commands
+ * strictly to routes that already exist in Medistory.
+ */
+export function parseVoiceIntent(rawText, { role = null, pathname = '/' } = {}) {
+  const normalized = normalizeUtterance(rawText)
+  if (!normalized) {
+    return { type: 'empty', query: '' }
+  }
+
+  const isDoctor = role === 'doctor'
+  const isPatient = role === 'patient'
+  const isAdmin = role === 'admin'
+
+  // Go Back
+  if (
+    /\b(go back|navigate back|previous page|back)\b/.test(normalized) ||
+    normalized === 'वापस' ||
+    normalized === 'వెనక్కి'
+  ) {
+    return {
+      type: 'back',
+      label: 'Going back to the previous page.',
+    }
+  }
+
+  // Scroll controls
+  if (
+    /\b(scroll down|page down|move down|down)\b/.test(normalized) ||
+    normalized.includes('नीचे') ||
+    normalized.includes('క్రిందికి')
+  ) {
+    return {
+      type: 'scroll',
+      direction: 'down',
+      label: 'Scrolling down.',
+    }
+  }
+
+  if (
+    /\b(scroll up|page up|move up|scroll top|go to top|top|up)\b/.test(normalized) ||
+    normalized.includes('ऊपर') ||
+    normalized.includes('పైకి')
+  ) {
+    return {
+      type: 'scroll',
+      direction: 'up',
+      label: 'Scrolling up.',
+    }
+  }
+
+  // Go to Sign In
+  if (
+    /\b(sign in|signin|log in|login|go to sign in|open sign in|open login|go to login)\b/.test(normalized) ||
+    normalized.includes('साइन इन') ||
+    normalized.includes('సైన్ ఇన్')
+  ) {
+    return {
+      type: 'navigate',
+      to: '/signin',
+      label: 'Opening the Sign In page.',
+    }
+  }
+
+  // Go Home
+  if (
+    /\b(go home|open home|home page|landing page|back home|home)\b/.test(normalized) ||
+    normalized.includes('होम') ||
+    normalized.includes('హోమ్')
+  ) {
+    return {
+      type: 'navigate',
+      to: '/',
+      label: 'Going to the Medistory home page.',
+    }
+  }
+
+  // File upload only. Camera capture is not available.
+  if (
+    /\b(open camera|camera capture|take photo|scan prescription|camera|upload)\b/.test(normalized) ||
+    normalized.includes('कैमरा') ||
+    normalized.includes('కెమెరా')
+  ) {
+    const fallbackRoute = isDoctor
+      ? '/doctor/upload'
+      : isPatient
+        ? '/patient/documents'
+        : '/signin'
+    const label =
+      isDoctor || isPatient
+        ? 'Opening file upload for your prescription or report.'
+        : 'File upload is available after signing in. Opening the Sign In page.'
+    return {
+      type: 'navigate',
+      to: fallbackRoute,
+      label,
+    }
+  }
+
+  // Open Upload
+  if (
+    /\b(open upload|upload report|upload prescription|upload document|upload pdf|upload|documents)\b/.test(
+      normalized
+    ) ||
+    normalized.includes('अपलोड') ||
+    normalized.includes('అప్‌లోడ్')
+  ) {
+    if (isDoctor) {
+      return {
+        type: 'navigate',
+        to: '/doctor/upload',
+        label: 'Opening the doctor upload workspace.',
+      }
+    }
+    if (isPatient) {
+      return {
+        type: 'navigate',
+        to: '/patient/documents',
+        label: 'Opening your medical documents and upload page.',
+      }
+    }
+    return {
+      type: 'navigate',
+      to: '/signin',
+      label: 'Sign in first to upload reports or capture prescriptions. Opening Sign In.',
+    }
+  }
+
+  // Open Timeline / History
+  if (
+    /\b(open timeline|timeline|my history|health timeline|medical history|history)\b/.test(normalized) ||
+    normalized.includes('टाइमलाइन') ||
+    normalized.includes('టైమ్‌లైన్')
+  ) {
+    if (isDoctor) {
+      return {
+        type: 'navigate',
+        to: '/doctor/history',
+        label: 'Opening the clinical timeline.',
+      }
+    }
+    if (isPatient) {
+      return {
+        type: 'navigate',
+        to: '/patient/history',
+        label: 'Opening your health timeline.',
+      }
+    }
+    return {
+      type: 'navigate',
+      to: '/signin',
+      label: 'Sign in to view patient timelines. Opening the Sign In page.',
+    }
+  }
+
+  // Open Anatomy Explorer
+  if (
+    /\b(open anatomy|anatomy explorer|human anatomy|body explorer|body map|anatomy)\b/.test(normalized) ||
+    normalized.includes('एनाटॉमी') ||
+    normalized.includes('అనాటమీ')
+  ) {
+    if (pathname.startsWith('/doctor') || pathname.startsWith('/patient')) {
+      return {
+        type: 'anatomy',
+        to: isDoctor ? '/doctor' : '/patient',
+        label: 'Jumping to the Human Anatomy Explorer.',
+      }
+    }
+    if (isDoctor) {
+      return {
+        type: 'anatomy',
+        to: '/doctor',
+        label: 'Opening the Doctor Dashboard Anatomy Explorer.',
+      }
+    }
+    if (isPatient) {
+      return {
+        type: 'anatomy',
+        to: '/patient',
+        label: 'Opening your Patient Dashboard Anatomy Explorer.',
+      }
+    }
+    if (isAdmin) {
+      return {
+        type: 'navigate',
+        to: '/admin',
+        label: 'Anatomy Explorer is inside Patient and Doctor workspaces. Staying in Admin.',
+      }
+    }
+    return {
+      type: 'navigate',
+      to: '/signin',
+      label: 'Sign in as a Patient or Doctor to open the personalized Anatomy Explorer.',
+    }
+  }
+
+  // Default: honest local search across visible page content and existing records
+  return {
+    type: 'search',
+    query: String(rawText || '').trim(),
+  }
+}
+
+/**
+ * Generates an honest, grounded spoken/display reply from search matches without ever
+ * inventing clinical facts, doses, or diagnoses.
+ */
+export function buildSearchSummary(query, matches = [], lang = 'en-IN') {
+  const cleanQuery = String(query || '').trim()
+  if (!cleanQuery) {
+    return lang === 'hi-IN'
+      ? 'कृपया खोजने के लिए कोई शब्द बोलें या लिखें।'
+      : lang === 'te-IN'
+        ? 'దయచేసి వెతకడానికి ఒక పదాన్ని చెప్పండి లేదా టైప్ చేయండి.'
+        : 'Please speak or type a term to search this page.'
+  }
+
+  if (!Array.isArray(matches) || matches.length === 0) {
+    if (lang === 'hi-IN') {
+      return `इस पृष्ठ या वर्तमान रिकॉर्ड में "${cleanQuery}" दर्ज नहीं है। मैं किसी भी नैदानिक तथ्य, खुराक या निदान का अनुमान नहीं लगाऊंगी।`
+    }
+    if (lang === 'te-IN') {
+      return `ఈ పేజీ లేదా ప్రస్తుత రికార్డులలో "${cleanQuery}" నమోదు కాలేదు. నేను ఎలాంటి క్లినికల్ వాస్తవాలు, మోతాదులు లేదా రోగ నిర్ధారణలను ఊహించను.`
+    }
+    return `"${cleanQuery}" is not recorded on this page or in the currently visible records. No clinical facts, doses, or diagnoses are assumed.`
+  }
+
+  const count = matches.length
+  const firstSnippet = matches[0]?.snippet || ''
+  if (lang === 'hi-IN') {
+    return `इस पृष्ठ पर "${cleanQuery}" से संबंधित ${count} परिणाम मिले। पहला परिणाम: ${firstSnippet}`
+  }
+  if (lang === 'te-IN') {
+    return `ఈ పేజీలో "${cleanQuery}" కు సంబంధించిన ${count} ఫలితాలు కనిపించాయి. మొదటి ఫలితం: ${firstSnippet}`
+  }
+  return `Found ${count} ${count === 1 ? 'match' : 'matches'} for "${cleanQuery}" on this page. Top excerpt: ${firstSnippet}`
+}
+
+function buildSnippet(text, query) {
+  const clean = String(text || '').replace(/\s+/g, ' ').trim()
+  const idx = clean.toLowerCase().indexOf(query.toLowerCase())
+  if (idx === -1) return clean.slice(0, 140)
+  const start = Math.max(0, idx - 46)
+  const end = Math.min(clean.length, idx + query.length + 74)
+  return `${start > 0 ? '…' : ''}${clean.slice(start, end)}${end < clean.length ? '…' : ''}`
+}
+
+/**
+ * Searches visible page text inside <main> (and optional in-memory document content)
+ * without touching hidden voice-modal UI or SVG text noise.
+ */
+export function searchVisiblePage(query, maxResults = 6) {
+  if (typeof document === 'undefined') return []
+  const cleanQuery = String(query || '').trim().toLowerCase()
+  if (!cleanQuery) return []
+
+  const terms = cleanQuery.split(/\s+/).filter((t) => t.length >= 2)
+  const scope = document.querySelector('main') || document.body
+  const candidates = scope.querySelectorAll('h1, h2, h3, h4, p, li, article, td, th, dt, dd')
+
+  const seenText = new Set()
+  const results = []
+
+  for (const el of candidates) {
+    if (results.length >= maxResults) break
+    if (el.closest('[data-voice-panel="true"]') || el.closest('[aria-hidden="true"]')) continue
+
+    const rect = el.getBoundingClientRect()
+    if (rect.width === 0 && rect.height === 0) continue
+
+    const style = window.getComputedStyle(el)
+    if (style.visibility === 'hidden' || style.display === 'none' || Number(style.opacity) === 0) {
+      continue
+    }
+
+    const raw = (el.innerText || el.textContent || '').replace(/\s+/g, ' ').trim()
+    if (!raw || raw.length < 3 || raw.length > 600) continue
+
+    const lower = raw.toLowerCase()
+    const fullMatch = lower.includes(cleanQuery)
+    const allTermsMatch = terms.length > 1 && terms.every((t) => lower.includes(t))
+    if (!fullMatch && !allTermsMatch) continue
+
+    const key = raw.slice(0, 100).toLowerCase()
+    if (seenText.has(key)) continue
+    seenText.add(key)
+
+    // Skip broad container duplicates if a child heading/paragraph already matches
+    const hasMatchingChild =
+      el.tagName === 'ARTICLE' &&
+      Array.from(el.querySelectorAll('h2, h3, p, li')).some((child) => {
+        const cText = (child.innerText || '').toLowerCase()
+        return cText.includes(cleanQuery)
+      })
+    if (hasMatchingChild) continue
+
+    const headingEl = el.closest('section, article')?.querySelector('h1, h2, h3, h4')
+    const heading = headingEl && headingEl !== el
+      ? (headingEl.innerText || headingEl.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 64)
+      : el.tagName.startsWith('H')
+        ? raw.slice(0, 64)
+        : 'Page section'
+
+    results.push({
+      id: `voice-match-${results.length}`,
+      element: el,
+      heading,
+      snippet: buildSnippet(raw, fullMatch ? cleanQuery : terms[0]),
+    })
+  }
+
+  return results
+}

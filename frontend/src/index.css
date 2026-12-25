@@ -2,313 +2,284 @@
 @tailwind components;
 @tailwind utilities;
 
-:root {
-  --cobalt: #1525a8;
-  --cobalt-deep: #101e8e;
-  --ink: #0d165e;
-  --parchment: #f6f2df;
-  --parchment-elevated: #fbf8ec;
-  --parchment-recessed: #ece6cc;
-  --hairline: rgba(13, 22, 94, 0.16);
-  --highlight: #fde68a;
-  --documented: #1525a8;
-  --verified: #0f6b52;
-  --review: #b45309;
-  --critical: #b91c1c;
-  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
-  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
-  --dur-press: 140ms;
-  --dur-toggle: 220ms;
-  --dur-panel: 300ms;
-  --dur-drawer: 420ms;
-}
-
 @layer base {
   html {
-    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-    color: #0d165e;
-    background-color: #f6f2df;
+    font-family: 'Inter', 'Manrope', system-ui, -apple-system, sans-serif;
+    color: #11163A;
+    background-color: #F6F2DF;
     -webkit-font-smoothing: antialiased;
-    font-synthesis: none;
-    overflow-x: clip;
+    scroll-behavior: smooth;
+  }
+
+  html.lenis,
+  html.lenis body {
+    height: auto;
+    scroll-behavior: auto;
+  }
+
+  .lenis.lenis-smooth {
+    scroll-behavior: auto !important;
   }
 
   body {
-    background-color: #f6f2df;
-    color: #0d165e;
-    overflow-x: clip;
-    min-height: 100dvh;
+    background-color: #F6F2DF;
+    color: #11163A;
+    background-image:
+      linear-gradient(to right, rgba(21, 37, 168, 0.03) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(21, 37, 168, 0.03) 1px, transparent 1px);
+    background-size: 48px 48px;
+  }
+
+  /* Custom cursor active only on fine-pointer desktop when reduced motion is off */
+  body.has-custom-cursor,
+  body.has-custom-cursor * {
+    cursor: none !important;
   }
 
   *:focus-visible {
-    outline: 2px solid #1525a8;
+    outline: 2px solid #1525A8;
     outline-offset: 2px;
   }
 
   button,
   [role='button'],
   a[class*='rounded'] {
-    transition:
-      transform var(--dur-press) var(--ease-out),
-      background-color 160ms var(--ease-out),
-      color 160ms var(--ease-out),
-      border-color 160ms var(--ease-out),
-      opacity 160ms var(--ease-out);
+    transition: transform 140ms cubic-bezier(0.23, 1, 0.32, 1), background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease, opacity 160ms ease;
   }
 
   button:active:not(:disabled) {
-    transform: translateY(1px);
-  }
-
-  h1,
-  h2,
-  .font-display {
-    text-wrap: balance;
-  }
-
-  p {
-    text-wrap: pretty;
+    transform: scale(0.98);
   }
 }
 
 @layer components {
-  .cobalt-scanlines {
-    background-color: #1525a8;
-    background-image: repeating-linear-gradient(
-      to bottom,
-      rgba(246, 242, 223, 0.07) 0px,
-      rgba(246, 242, 223, 0.07) 1px,
-      transparent 1px,
-      transparent 4px
-    );
-  }
-
-  .hairline {
-    border: 1px solid var(--hairline);
-  }
-
-  .organ-ring-documented {
-    border-color: #1525a8;
-    background: rgba(21, 37, 168, 0.18);
-    box-shadow: 0 0 0 3px rgba(21, 37, 168, 0.28);
-  }
-
-  .organ-ring-indicated {
-    border-style: dashed;
-    border-color: #b45309;
-    background: rgba(180, 83, 9, 0.12);
-  }
-
-  .organ-ring-conflict {
-    border-color: #b91c1c;
-    background: rgba(185, 28, 28, 0.16);
-    animation: organ-conflict-pulse 1.2s ease-in-out infinite;
-  }
-
-  @keyframes organ-conflict-pulse {
-    0%,
-    100% {
-      box-shadow: 0 0 0 0 rgba(185, 28, 28, 0.45);
-    }
-    50% {
-      box-shadow: 0 0 0 8px rgba(185, 28, 28, 0);
-    }
-  }
-
-  .dashed-rule {
-    border: 0;
-    border-top: 1px dashed rgba(13, 22, 94, 0.28);
-  }
-
   .daylight-card {
-    @apply rounded-[6px] bg-parchment-elevated hairline;
+    @apply rounded-[22px] border border-[#DCD5B9] bg-[#FFFDF5]/95 shadow-[0_1px_0_rgba(255,255,255,0.9)_inset,0_10px_28px_-14px_rgba(17,22,58,0.14),0_2px_6px_-2px_rgba(21,37,168,0.05)];
   }
 
   .daylight-lavender-card {
-    @apply rounded-[6px] bg-parchment-recessed hairline;
+    @apply rounded-[22px] border border-[#D4CCB0] bg-[#EFEAD5]/95 shadow-[0_1px_0_rgba(255,255,255,0.65)_inset,0_10px_28px_-14px_rgba(21,37,168,0.11),0_2px_6px_-2px_rgba(17,22,58,0.04)];
   }
 
   .daylight-navy-card {
-    @apply rounded-[6px] cobalt-scanlines text-parchment;
+    @apply rounded-[22px] border border-[#0E1978] bg-[#1525A8] text-[#F6F2DF] shadow-[0_1px_0_rgba(255,255,255,0.16)_inset,0_16px_36px_-14px_rgba(14,25,120,0.42)];
   }
 
   .btn-ios-primary {
-    @apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-[4px] bg-cobalt px-4 sm:px-5 py-2.5 min-h-[44px] sm:min-h-[42px] text-[13px] sm:text-sm font-semibold text-parchment hover:bg-cobalt-deep disabled:opacity-55 disabled:cursor-not-allowed;
+    @apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-[#1525A8] px-4 sm:px-5 py-2.5 min-h-[42px] text-[13px] sm:text-sm font-semibold text-[#F6F2DF] shadow-[0_1px_0_rgba(255,255,255,0.18)_inset,0_8px_20px_-6px_rgba(21,37,168,0.38)] hover:bg-[#0E1978] disabled:opacity-55;
   }
 
   .btn-ios-secondary {
-    @apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-[4px] bg-parchment-elevated px-4 sm:px-5 py-2.5 min-h-[44px] sm:min-h-[42px] text-[13px] sm:text-sm font-semibold text-ink hairline hover:bg-parchment-recessed disabled:opacity-55 disabled:cursor-not-allowed;
+    @apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-[#CFC7AB] bg-[#FFFDF5] px-4 sm:px-5 py-2.5 min-h-[42px] text-[13px] sm:text-sm font-semibold text-[#1525A8] shadow-[0_1px_0_rgba(255,255,255,0.9)_inset,0_4px_12px_-4px_rgba(17,22,58,0.08)] hover:bg-[#EFEAD5] hover:border-[#1525A8]/45 disabled:opacity-55;
   }
 
   .btn-ios-soft {
-    @apply inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-[4px] bg-parchment-recessed px-3.5 py-2 min-h-[38px] text-xs font-semibold text-ink hairline hover:bg-parchment-elevated disabled:opacity-55 disabled:cursor-not-allowed;
-  }
-
-  .btn-cream {
-    @apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-[4px] bg-parchment px-4 sm:px-5 py-2.5 min-h-[44px] text-[13px] sm:text-sm font-semibold text-cobalt hover:bg-parchment-elevated disabled:opacity-55;
+    @apply inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-[#D4CCB0] bg-[#EFEAD5] px-3.5 py-2 min-h-[40px] text-xs font-semibold text-[#1525A8] shadow-[0_1px_0_rgba(255,255,255,0.6)_inset] hover:bg-[#E5DEC3] hover:border-[#1525A8]/35 disabled:opacity-55;
   }
 
   .input-ios {
-    @apply w-full rounded-[5px] bg-parchment-elevated px-4 py-2.5 min-h-[44px] sm:min-h-[42px] text-base sm:text-sm text-ink placeholder:text-muted-slate/80 hairline focus:bg-parchment-elevated;
+    @apply w-full rounded-xl border border-[#D4CCB0] bg-[#FFFDF5] px-4 py-2.5 min-h-[42px] text-base sm:text-sm text-[#11163A] placeholder:text-[#535775]/75 shadow-[inset_0_1px_2px_rgba(17,22,58,0.04)] focus:border-[#1525A8] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1525A8]/25;
   }
 
-  .clinical-highlight {
-    background-color: #fde68a;
-    color: #0d165e;
-    padding: 0 0.15em;
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
   }
-
-  .tabular-clinical {
-    font-family: 'JetBrains Mono', ui-monospace, monospace;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .segmented {
-    @apply inline-flex items-center rounded-[4px] bg-parchment-recessed p-1 hairline;
-  }
-
-  .anatomy-mask {
-    mix-blend-mode: lighten;
-    background: transparent;
-  }
-
-  .anatomy-nerve-path {
-    stroke-dasharray: 18 22;
-    animation: nerve-flow 1.8s linear infinite;
-  }
-
-  .anatomy-heart-core {
-    transform-origin: center;
-    transform-box: fill-box;
-    animation: lub-dub 0.833s var(--ease-out) infinite;
-    filter: drop-shadow(0 0 8px rgba(239, 68, 68, 0.55));
-  }
-
-  .anatomy-heart-ripple {
-    transform-origin: center;
-    transform-box: fill-box;
-    animation: heart-ripple 0.833s var(--ease-out) infinite;
-  }
-
-  .anatomy-heart-ripple-b {
-    animation-delay: 0.18s;
-  }
-
-  .anatomy-skeleton-glow {
-    animation: skeleton-breathe 3.6s var(--ease-in-out) infinite;
-  }
-
-  .anatomy-scan-beam {
-    animation: scan-sweep 5.5s linear infinite;
-  }
-
-  .anatomy-ecg-line {
-    stroke-dasharray: 180;
-    animation: ecg-draw 1.666s linear infinite;
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
   }
 }
 
-@keyframes nerve-flow {
+/* ===== Landing Hero GPU-only Entrance Choreography (Emil Kowalski ease-out) ===== */
+@keyframes hero-enter-up {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
   to {
-    stroke-dashoffset: -80;
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
   }
 }
 
-@keyframes lub-dub {
-  0%,
-  100% {
-    transform: scale(1);
-    opacity: 0.92;
+.hero-enter {
+  animation: hero-enter-up 340ms cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+
+.hero-enter-d1 {
+  animation: hero-enter-up 280ms cubic-bezier(0.23, 1, 0.32, 1) 40ms both;
+}
+
+.hero-enter-d2 {
+  animation: hero-enter-up 380ms cubic-bezier(0.23, 1, 0.32, 1) 90ms both;
+}
+
+.hero-enter-d3 {
+  animation: hero-enter-up 400ms cubic-bezier(0.23, 1, 0.32, 1) 150ms both;
+}
+
+.hero-enter-d4 {
+  animation: hero-enter-up 420ms cubic-bezier(0.23, 1, 0.32, 1) 210ms both;
+}
+
+/* ===== 72 BPM Anatomy & ECG Animations (Compositor-only transforms/opacity/dash) ===== */
+@keyframes medistory-heartbeat {
+  0%, 100% {
+    transform: scale(1) translateZ(0);
   }
   12% {
-    transform: scale(1.22);
-    opacity: 1;
+    transform: scale(1.13) translateZ(0);
   }
   22% {
-    transform: scale(1);
-    opacity: 0.92;
+    transform: scale(0.98) translateZ(0);
   }
-  34% {
-    transform: scale(1.14);
-    opacity: 1;
+  32% {
+    transform: scale(1.08) translateZ(0);
   }
   46% {
-    transform: scale(1);
-    opacity: 0.92;
+    transform: scale(1) translateZ(0);
   }
 }
 
-@keyframes heart-ripple {
-  0% {
-    transform: scale(0.7);
-    opacity: 0.7;
-  }
-  100% {
-    transform: scale(2.4);
-    opacity: 0;
-  }
-}
-
-@keyframes skeleton-breathe {
-  0%,
-  100% {
+@keyframes medistory-heart-halo {
+  0%, 100% {
+    transform: scale(0.92);
     opacity: 0.28;
   }
-  50% {
-    opacity: 0.7;
+  14% {
+    transform: scale(1.38);
+    opacity: 0.58;
+  }
+  34% {
+    transform: scale(1.22);
+    opacity: 0.36;
+  }
+  58% {
+    transform: scale(0.96);
+    opacity: 0.16;
   }
 }
 
-@keyframes scan-sweep {
-  0% {
-    transform: translateY(80px);
-    opacity: 0;
+@keyframes medistory-nerve-flow {
+  from {
+    stroke-dashoffset: 180;
   }
-  12% {
-    opacity: 0.85;
-  }
-  88% {
-    opacity: 0.85;
-  }
-  100% {
-    transform: translateY(1460px);
-    opacity: 0;
-  }
-}
-
-@keyframes ecg-draw {
   to {
-    stroke-dashoffset: -180;
+    stroke-dashoffset: 0;
   }
+}
+
+@keyframes medistory-ecg-sweep {
+  from {
+    stroke-dashoffset: 480;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes medistory-skeleton-breathe {
+  0%, 100% {
+    opacity: 0.68;
+  }
+  50% {
+    opacity: 0.96;
+  }
+}
+
+.anatomy-heart-beat {
+  transform-origin: center;
+  transform-box: fill-box;
+  animation: medistory-heartbeat 0.8333s cubic-bezier(0.32, 0.01, 0.38, 1) infinite;
+  will-change: transform;
+}
+
+.anatomy-heart-halo {
+  transform-origin: center;
+  transform-box: fill-box;
+  animation: medistory-heart-halo 0.8333s ease-out infinite;
+  will-change: transform, opacity;
+}
+
+.anatomy-nerve-pulse {
+  stroke-dasharray: 28 152;
+  animation: medistory-nerve-flow 1.666s linear infinite;
+  will-change: stroke-dashoffset;
+}
+
+.anatomy-ecg-trace {
+  stroke-dasharray: 480;
+  animation: medistory-ecg-sweep 2.5s linear infinite;
+}
+
+.anatomy-skeleton-highlight {
+  animation: medistory-skeleton-breathe 3.2s ease-in-out infinite;
+}
+
+.voice-search-hit {
+  outline: 2px solid #1525A8 !important;
+  outline-offset: 4px;
+  background-color: rgba(21, 37, 168, 0.07) !important;
+  border-radius: 10px;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .anatomy-nerve-path,
-  .anatomy-heart-core,
-  .anatomy-heart-ripple,
-  .anatomy-skeleton-glow,
-  .anatomy-scan-beam,
-  .anatomy-ecg-line {
+  html {
+    scroll-behavior: auto;
+  }
+  .hero-enter,
+  .hero-enter-d1,
+  .hero-enter-d2,
+  .hero-enter-d3,
+  .hero-enter-d4,
+  .hero-heart-float,
+  .route-panel-enter,
+  .anatomy-heart-beat,
+  .anatomy-heart-halo,
+  .anatomy-nerve-pulse,
+  .anatomy-ecg-trace,
+  .anatomy-skeleton-highlight {
     animation: none !important;
   }
+  .anatomy-ecg-trace {
+    stroke-dasharray: none !important;
+  }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  :root {
-    --dur-toggle: 150ms;
-    --dur-panel: 150ms;
-    --dur-drawer: 150ms;
+/* ===== Hero Photorealistic Heart Accent (calm float + slow 3D sway, NO beat) ===== */
+@keyframes hero-heart-gentle-float {
+  0%, 100% {
+    transform: translate3d(0, 0px, 0) perspective(1100px) rotateY(-5deg) rotateX(1.5deg);
   }
+  50% {
+    transform: translate3d(0, -10px, 0) perspective(1100px) rotateY(6deg) rotateX(-1.5deg);
+  }
+}
 
-  *,
-  *::before,
-  *::after {
-    animation-duration: 150ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 150ms !important;
-    scroll-behavior: auto !important;
+.hero-heart-float {
+  animation: hero-heart-gentle-float 9s ease-in-out infinite;
+  will-change: transform;
+}
+
+/* ===== Portal Route / Panel GPU-only Transition ===== */
+@keyframes route-panel-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
   }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.route-panel-enter {
+  animation: route-panel-in 260ms cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+
+/* Keep scroll trapped inside modals and drawers */
+[role="dialog"] {
+  overscroll-behavior: contain;
 }
 
 @media print {
@@ -316,12 +287,12 @@
     display: none !important;
   }
   body {
-    background: #fbf8ec !important;
+    background: #FFFFFF !important;
     background-image: none !important;
-    color: #0d165e !important;
+    color: #11163A !important;
   }
   .print-card {
-    border: 1px solid rgba(13, 22, 94, 0.16) !important;
+    border: 1px solid #DCD5B9 !important;
     box-shadow: none !important;
     break-inside: avoid;
   }

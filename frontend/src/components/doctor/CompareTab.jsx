@@ -52,7 +52,7 @@ export function CompareTab({ patientId, onOpenDocument }) {
     <div className="space-y-5">
       <section className="daylight-card p-5 flex flex-wrap items-end gap-3">
         <div className="w-full sm:w-auto">
-          <span className="block text-xs font-semibold tracking-normal text-muted-slate mb-2">
+          <span className="block text-xs font-semibold uppercase tracking-wider text-muted-slate mb-2">
             Compare Mode
           </span>
           <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap">
@@ -68,9 +68,9 @@ export function CompareTab({ patientId, onOpenDocument }) {
                   setMode(m.id)
                   runCompare(m.id)
                 }}
-                className={`rounded-full px-4 py-2.5 sm:py-2 min-h-[40px] sm:min-h-[36px] text-xs font-semibold text-center transition-all ${
+                className={`rounded-full px-4 py-2.5 sm:py-2 min-h-[40px] sm:min-h-[36px] text-xs font-semibold text-center transition-[background-color,color,border-color,box-shadow] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none ${
                   mode === m.id
-                    ? 'bg-primary-navy text-parchment '
+                    ? 'bg-primary-navy text-white shadow-pill'
                     : 'border border-warm-border bg-warm-canvas text-ink hover:bg-pale-lavender'
                 }`}
               >
@@ -145,11 +145,11 @@ export function CompareTab({ patientId, onOpenDocument }) {
           <div className="daylight-navy-card relative overflow-hidden p-6">
             <DaylightWaveBackdrop variant="navy" />
             <div className="relative z-10 max-w-3xl">
-              <div className="flex items-center gap-2 text-xs font-semibold tracking-normal text-soft-yellow">
+              <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-soft-yellow">
                 <GitCompare className="h-4 w-4" />
                 {diff.snapshot_a_label} → {diff.snapshot_b_label}
               </div>
-              <p className="mt-2.5 text-sm leading-relaxed text-parchment/95">{diff.neutral_narrative}</p>
+              <p className="mt-2.5 text-sm leading-relaxed text-white/95">{diff.neutral_narrative}</p>
             </div>
           </div>
 
@@ -252,7 +252,7 @@ export function CompareTab({ patientId, onOpenDocument }) {
 function SectionList({ title, items, renderRow }) {
   return (
     <div className="daylight-card p-5 space-y-3">
-      <h3 className="font-display text-sm font-semibold text-primary-navy">{title}</h3>
+      <h3 className="font-display text-sm font-bold text-primary-navy">{title}</h3>
       {items.length === 0 ? (
         <p className="text-xs text-muted-slate">No differences recorded in this section.</p>
       ) : (

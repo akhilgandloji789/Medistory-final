@@ -6,14 +6,12 @@ import { apiRequest } from '../../lib/api'
 import { useToast } from '../../context/ToastContext'
 import { EmptyState, ErrorState, LoadingSkeleton } from '../../components/ui/States'
 import { DaylightWaveBackdrop } from '../../components/ui/DaylightAccents'
-import { DocumentViewerModal } from '../../components/doctor/DocumentViewerModal'
-import { ReportCaptureBar } from '../../components/upload/ReportCaptureBar'
 import { VoiceCommandBar } from '../../components/voice/VoiceCommandBar'
-import { useClinicalFocus } from '../../context/ClinicalFocusContext'
+import { DocumentViewerModal } from '../../components/doctor/DocumentViewerModal'
 
 export function MyDocumentsPage() {
-  const [patientId, setPatientId] = useState('')
   const [docs, setDocs] = useState([])
+  const [patientId, setPatientId] = useState('')
   const [dossier, setDossier] = useState(null)
   const [showDossier, setShowDossier] = useState(false)
   const [refreshingDossier, setRefreshingDossier] = useState(false)
@@ -24,7 +22,6 @@ export function MyDocumentsPage() {
   const [viewerDocId, setViewerDocId] = useState(null)
   const fileInputRef = useRef(null)
   const toast = useToast()
-  const focus = useClinicalFocus()
 
   const loadDocs = async () => {
     setLoading(true)
@@ -36,11 +33,6 @@ export function MyDocumentsPage() {
       ])
       setDocs(res.documents || [])
       setPatientId(res.patient?.id || '')
-      if (res.patient?.id) {
-        apiRequest(`/api/voice/snapshot/${res.patient.id}`)
-          .then((snap) => focus.pinSnapshot(res.patient.id, snap))
-          .catch(() => focus.invalidateSnapshot(res.patient.id))
-      }
       if (dosRes) setDossier(dosRes)
     } catch (err) {
       setError(err.message)
@@ -85,9 +77,7 @@ export function MyDocumentsPage() {
     setUploadQueue((prev) => prev.map((q) => (q.id === id ? { ...q, ...patch } : q)))
   }
 
-  const handleFileQueue = async (incoming) => {
-    const files = Array.isArray(incoming) ? incoming : Array.from(incoming?.target?.files || [])
-    if (incoming?.target) incoming.target.value = ''
+  const processFileList = async (files) => {
     if (!files.length) return
 
     const initial = files.map((file, idx) => ({
@@ -101,7 +91,7 @@ export function MyDocumentsPage() {
     setUploading(true)
 
     for (const item of initial) {
-      updateQueueRow(item.id, { status: 'uploading', message: 'Uploading to Supabase Storage...' })
+      updateQueueRow(item.id, { status: 'uploading', message: 'Uploading record...' })
       try {
         const formData = new FormData()
         formData.append('file', item.file)
@@ -133,8 +123,13 @@ export function MyDocumentsPage() {
       }
     }
     setUploading(false)
-    if (patientId) focus.invalidateSnapshot(patientId)
     await loadDocs()
+  }
+
+  const handleFileQueue = async (e) => {
+    const files = Array.from(e.target.files || [])
+    e.target.value = ''
+    await processFileList(files)
   }
 
   const retryProcess = async (docId, confirmIdentity = false) => {
@@ -149,7 +144,6 @@ export function MyDocumentsPage() {
       } else {
         toast.success(`Extracted ${res.facts_count} facts.`)
       }
-      if (patientId) focus.invalidateSnapshot(patientId)
       await loadDocs()
     } catch (err) {
       toast.error(err.message)
@@ -168,14 +162,14 @@ export function MyDocumentsPage() {
           <DaylightWaveBackdrop variant="lavender" />
           <div className="relative z-10 flex flex-wrap items-center justify-between gap-4">
             <div className="max-w-xl">
-              <h2 className="font-display text-xl font-semibold text-primary-navy">
+              <h2 className="font-display text-xl font-bold text-primary-navy">
                 Medical PDFs
               </h2>
               <p className="mt-1 text-xs text-secondary-navy/90">
                 Upload PDFs (up to 15 MB, 40 pages) stored privately in Supabase.
               </p>
             </div>
-            <div className="w-full sm:w-auto flex flex-wrap items-center gap-2.5">
+            <div className="w-full sm:w-auto flex sm:flex-wrap items-center gap-2.5">
               <input
                 ref={fileInputRef}
                 type="file"
@@ -184,8 +178,16 @@ export function MyDocumentsPage() {
                 onChange={handleFileQueue}
                 disabled={uploading}
                 className="sr-only"
+                id="patient-pdf-upload"
               />
-              <ReportCaptureBar uploading={uploading} disabled={uploading} onFiles={handleFileQueue} />
+              <label
+                htmlFor="patient-pdf-upload"
+                data-cursor="Upload"
+                className={`btn-ios-primary w-full sm:w-auto min-h-[42px] px-4 cursor-pointer ${uploading ? 'opacity-60 pointer-events-none' : ''}`}
+              >
+                <Upload className="h-4 w-4 shrink-0" />
+                {uploading ? 'Uploading...' : 'Upload PDF / File'}
+              </label>
             </div>
           </div>
 
@@ -194,7 +196,7 @@ export function MyDocumentsPage() {
               {uploadQueue.map((q) => (
                 <div
                   key={q.id}
-                  className="flex items-center justify-between rounded-ios border border-[#C9C6F2] bg-parchment-elevated px-4 py-2.5 text-xs "
+                  className="flex items-center justify-between rounded-ios border border-[#C9C6F2] bg-white/90 px-4 py-2.5 text-xs shadow-card"
                 >
                   <span className="font-medium text-primary-navy truncate pr-3">{q.name}</span>
                   <span className="inline-flex items-center gap-1.5 shrink-0 font-semibold">
@@ -217,7 +219,7 @@ export function MyDocumentsPage() {
               <div>
                 <div className="flex items-center gap-2">
                   <Sparkles className="h-4 w-4 text-lavender-accent" />
-                  <h3 className="font-display text-sm font-semibold text-primary-navy">
+                  <h3 className="font-display text-sm font-bold text-primary-navy">
                     Stored AI Clinical Summary (detailed_summary.txt)
                   </h3>
                 </div>
@@ -255,7 +257,7 @@ export function MyDocumentsPage() {
               </div>
             </div>
             {showDossier && (
-              <pre className="max-h-80 overflow-y-auto whitespace-pre-wrap rounded-ios border border-soft-lavender/70 bg-warm-canvas p-4 font-mono text-[11px] leading-relaxed text-primary-navy">
+              <pre className="max-h-80 overflow-y-auto overscroll-contain whitespace-pre-wrap rounded-ios border border-soft-lavender/70 bg-warm-canvas p-4 font-mono text-[11px] leading-relaxed text-primary-navy">
                 {dossier.detailed_text}
               </pre>
             )}
@@ -351,6 +353,7 @@ export function MyDocumentsPage() {
           onClose={() => setViewerDocId(null)}
         />
       )}
+
     </AppShell>
   )
 }

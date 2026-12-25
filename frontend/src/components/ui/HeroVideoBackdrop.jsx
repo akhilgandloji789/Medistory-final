@@ -1,37 +1,18 @@
-import { useEffect, useRef } from 'react'
-
-export function HeroVideoBackdrop({ className = '' }) {
-  const videoRef = useRef(null)
-
-  useEffect(() => {
-    const video = videoRef.current
-    if (!video) return undefined
-    const media = window.matchMedia('(prefers-reduced-motion: reduce)')
-    const sync = () => {
-      if (media.matches) {
-        video.pause()
-        video.removeAttribute('autoplay')
-      } else {
-        video.play().catch(() => {})
-      }
-    }
-    sync()
-    media.addEventListener('change', sync)
-    return () => media.removeEventListener('change', sync)
-  }, [])
-
+export function HeroVideoBackdrop() {
   return (
-    <video
-      ref={videoRef}
-      autoPlay
-      loop
-      muted
-      playsInline
-      preload="auto"
+    <div
       aria-hidden="true"
-      className={`absolute inset-0 h-full w-full object-cover object-center pointer-events-none select-none ${className}`}
+      className="fixed inset-0 z-0 pointer-events-none select-none overflow-hidden bg-[#F6F2DF]"
     >
-      <source src="/hero-bg.mp4" type="video/mp4" />
-    </video>
+      <div
+        className="absolute inset-0 opacity-60"
+        style={{
+          backgroundImage:
+            'linear-gradient(to right, rgba(21, 37, 168, 0.045) 1px, transparent 1px), linear-gradient(to bottom, rgba(21, 37, 168, 0.045) 1px, transparent 1px)',
+          backgroundSize: '56px 56px',
+        }}
+      />
+      <div className="absolute inset-x-0 top-0 h-[3px] bg-[#1525A8]" />
+    </div>
   )
 }

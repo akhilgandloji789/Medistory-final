@@ -5,9 +5,9 @@ export function MedistoryLogo({
   className = '',
 }) {
   const isDark = variant === 'dark'
-  const strokeColor = isDark ? '#F6F2DF' : '#0D165E'
-  const wordColor = isDark ? '#F6F2DF' : '#0D165E'
-  const paper = isDark ? '#1525A8' : '#FBF8EC'
+  const strokeColor = isDark ? '#F6F2DF' : '#1525A8'
+  const wordColor = isDark ? '#F6F2DF' : '#1525A8'
+  const accentColor = isDark ? '#F3E5A8' : '#11163A'
   const dims =
     size === 'sm'
       ? { icon: 'h-8 w-8', text: 'text-xl' }
@@ -24,43 +24,50 @@ export function MedistoryLogo({
         xmlns="http://www.w3.org/2000/svg"
         aria-hidden="true"
       >
+        {/* Document body */}
         <path
           d="M21 8H42L56 22V55C56 59.9706 51.9706 64 47 64H21C16.0294 64 12 59.9706 12 55V17C12 12.0294 16.0294 8 21 8Z"
-          fill={paper}
+          fill={isDark ? '#0E1978' : '#FFFDF5'}
           stroke={strokeColor}
           strokeWidth="4.2"
           strokeLinejoin="round"
         />
+        {/* Folded corner */}
         <path
           d="M42 8V18C42 20.2091 43.7909 22 46 22H56L42 8Z"
-          fill={isDark ? '#ECE6CC' : '#ECE6CC'}
+          fill={isDark ? '#F6F2DF' : '#EFEAD5'}
           stroke={strokeColor}
           strokeWidth="3.2"
           strokeLinejoin="round"
         />
+        {/* Medical cross */}
         <path
           d="M26 17V31M19 24H33"
-          stroke={isDark ? '#F6F2DF' : '#1525A8'}
+          stroke={isDark ? '#F6F2DF' : '#B91C1C'}
           strokeWidth="5.2"
           strokeLinecap="round"
         />
+        {/* Subtle ECG pulse ribbon */}
         <path
-          d="M11 33C2 46 14 52 57 29C27 48 11 45 11 33Z"
-          fill={isDark ? '#F6F2DF' : '#1525A8'}
-          opacity="0.85"
+          d="M15 41H25L29 33L34 47L39 38L43 41H53"
+          stroke={strokeColor}
+          strokeWidth="3.2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
         />
-        <line x1="23" y1="53" x2="45" y2="53" stroke={strokeColor} strokeWidth="2.4" />
-        <circle cx="23" cy="53" r="3.4" fill="#0F6B52" />
-        <circle cx="34" cy="53" r="3.4" fill={isDark ? '#F6F2DF' : '#1525A8'} />
-        <circle cx="45" cy="53" r="3.4" fill="#FDE68A" />
+        {/* Timeline connector + 3 clinical nodes */}
+        <line x1="23" y1="54" x2="45" y2="54" stroke={strokeColor} strokeWidth="2.2" />
+        <circle cx="23" cy="54" r="3" fill="#1F6B4B" />
+        <circle cx="34" cy="54" r="3" fill={strokeColor} />
+        <circle cx="45" cy="54" r="3" fill="#B91C1C" />
       </svg>
 
       {showWordmark && (
         <span
-          className={`font-display tracking-[-0.03em] leading-none ${dims.text}`}
+          className={`font-display font-bold lowercase tracking-[-0.03em] leading-none ${dims.text}`}
           style={{ color: wordColor }}
         >
-          Medistory
+          medistor<span style={{ color: accentColor }}>y</span>
         </span>
       )}
     </span>

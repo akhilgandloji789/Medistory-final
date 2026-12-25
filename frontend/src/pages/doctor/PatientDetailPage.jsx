@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import {
   ArrowLeft,
@@ -16,6 +16,8 @@ import { apiRequest } from '../../lib/api'
 import { useToast } from '../../context/ToastContext'
 import { EmptyState, ErrorState, LoadingSkeleton } from '../../components/ui/States'
 import { DaylightWaveBackdrop } from '../../components/ui/DaylightAccents'
+import { VoiceCommandBar } from '../../components/voice/VoiceCommandBar'
+import { SlidingToggle } from '../../components/ui/SlidingToggle'
 import { TimelineTab } from '../../components/doctor/TimelineTab'
 import { CompareTab } from '../../components/doctor/CompareTab'
 import { RadarTab } from '../../components/doctor/RadarTab'
@@ -23,14 +25,9 @@ import { BriefTab } from '../../components/doctor/BriefTab'
 import { MissingHistoryTab } from '../../components/doctor/MissingHistoryTab'
 import { ChatTab } from '../../components/doctor/ChatTab'
 import { DocumentViewerModal } from '../../components/doctor/DocumentViewerModal'
-import { VoiceCommandBar } from '../../components/voice/VoiceCommandBar'
-import { ReportCaptureBar } from '../../components/upload/ReportCaptureBar'
-import { useClinicalFocus } from '../../context/ClinicalFocusContext'
 import { AnatomyExplorer } from '../../components/doctor/AnatomyExplorer'
-import { AnatomyUnlockPrompt } from '../../components/doctor/AnatomyUnlockPrompt'
-import { buildOrganHotspots, hasProcessedReport } from '../../lib/organHotspots'
 
-const VALID_TABS = new Set(['overview', 'timeline', 'compare', 'radar', 'brief', 'missing', 'documents', 'chat'])
+const VALID_TABS = new Set(['overview', 'anatomy', 'timeline', 'compare', 'radar', 'brief', 'missing', 'documents', 'chat'])
 
 export function PatientDetailPage() {
   const { patientId } = useParams()
@@ -38,14 +35,15 @@ export function PatientDetailPage() {
   const initialTabParam = searchParams.get('tab')
   const [overview, setOverview] = useState(null)
   const [documents, setDocuments] = useState([])
+  const [patientFacts, setPatientFacts] = useState([])
   const [activeTab, setActiveTab] = useState(VALID_TABS.has(initialTabParam) ? initialTabParam : 'overview')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [uploadQueue, setUploadQueue] = useState([])
   const [uploading, setUploading] = useState(false)
   const [viewer, setViewer] = useState(null)
+  const fileInputRef = useRef(null)
   const toast = useToast()
-  const focus = useClinicalFocus()
 
   useEffect(() => {
     const t = searchParams.get('tab')
@@ -66,35 +64,22 @@ export function PatientDetailPage() {
     setLoading(true)
     setError('')
     try {
-      const [ov, docs] = await Promise.all([
+      const [ov, docs, timeline] = await Promise.all([
         apiRequest(`/patients/${patientId}/overview`),
         apiRequest(`/patients/${patientId}/documents`),
+        apiRequest(`/patients/${patientId}/timeline?limit=200`).catch(() => ({ items: [] })),
       ])
       setOverview(ov)
       setDocuments(docs.items || [])
-      try {
-        const snap = await apiRequest(`/api/voice/snapshot/${patientId}`)
-        focus.pinSnapshot(patientId, snap)
-        if (snap.organ_hotspots) focus.setOrganHotspots(snap.organ_hotspots)
-      } catch {
-        focus.invalidateSnapshot(patientId)
-      }
-      const processed = hasProcessedReport({ documents: docs.items || [] })
-      if (processed) {
-        const pinned = focus.getPinnedSnapshot(patientId)
-        if (pinned?.organ_hotspots) {
-          focus.setOrganHotspots(pinned.organ_hotspots)
-        } else {
-          try {
-            const organs = await apiRequest(`/api/voice/organs/${patientId}`)
-            focus.setOrganHotspots(organs.organ_hotspots || [])
-          } catch {
-            focus.setOrganHotspots(buildOrganHotspots(ov.medications || []))
-          }
-        }
-      } else {
-        focus.setOrganHotspots([])
-      }
+      setPatientFacts(
+        [
+          ...(timeline.dated || []),
+          ...(timeline.date_unknown || []),
+          ...(timeline.items || []),
+        ]
+          .filter((item) => item.entry_type === 'fact' || (item.entry_type !== 'visit' && item.category))
+          .map((item) => item.fact || item)
+      )
     } catch (err) {
       setError(err.message)
     } finally {
@@ -119,9 +104,7 @@ export function PatientDetailPage() {
     setUploadQueue((prev) => prev.map((q) => (q.id === id ? { ...q, ...patch } : q)))
   }
 
-  const handleFileQueue = async (incoming) => {
-    const files = Array.isArray(incoming) ? incoming : Array.from(incoming?.target?.files || [])
-    if (incoming?.target) incoming.target.value = ''
+  const processFileList = async (files) => {
     if (!files.length) return
 
     const initial = files.map((file, idx) => ({
@@ -167,8 +150,13 @@ export function PatientDetailPage() {
       }
     }
     setUploading(false)
-    focus.invalidateSnapshot(patientId)
     await loadPatient()
+  }
+
+  const handleFileQueue = async (e) => {
+    const files = Array.from(e.target.files || [])
+    e.target.value = ''
+    await processFileList(files)
   }
 
   const retryProcess = async (docId, confirmIdentity = false) => {
@@ -183,7 +171,6 @@ export function PatientDetailPage() {
       } else {
         toast.success(`Extracted ${res.facts_count} facts.`)
       }
-      focus.invalidateSnapshot(patientId)
       await loadPatient()
     } catch (err) {
       toast.error(err.message)
@@ -199,7 +186,7 @@ export function PatientDetailPage() {
   return (
     <AppShell
       title={patient ? patient.full_name : 'Patient Record'}
-      subtitle={patient ? `Code ${patient.patient_code}, synthetic record` : 'Loading patient chart'}
+      subtitle={patient ? `Code: ${patient.patient_code} · Synthetic Record` : 'Loading patient chart'}
       navItems={DOCTOR_NAV}
     >
       <div className="no-print mb-4">
@@ -230,104 +217,86 @@ export function PatientDetailPage() {
                     Synthetic Patient
                   </span>
                 </div>
-                <h2 className="mt-2 font-display text-xl font-semibold text-primary-navy">{patient.full_name}</h2>
+                <h2 className="mt-2 font-display text-xl font-bold text-primary-navy">{patient.full_name}</h2>
                 <p className="text-sm text-muted-slate">
-                  DOB {patient.date_of_birth || 'Unknown'}, sex {patient.sex || 'N/A'}, blood {patient.blood_group || 'N/A'}
+                  DOB: {patient.date_of_birth || 'Unknown'} · Sex: {patient.sex || 'N/A'} · Blood: {patient.blood_group || 'N/A'}
                 </p>
               </div>
             </div>
 
-            <div className="relative z-10 grid grid-cols-2 gap-2 pt-2 sm:flex sm:flex-wrap">
-              {[
-                { id: 'overview', label: 'Overview', mobileLabel: 'Overview' },
-                { id: 'timeline', label: 'Timeline', mobileLabel: 'Timeline' },
-                { id: 'compare', label: 'Compare', mobileLabel: 'Compare' },
-                {
-                  id: 'radar',
-                  label: `Radar (${overview?.counts?.open_discrepancies ?? 0})`,
-                  mobileLabel: `Radar (${overview?.counts?.open_discrepancies ?? 0})`,
-                },
-                { id: 'brief', label: 'Brief', mobileLabel: 'Brief' },
-                {
-                  id: 'missing',
-                  label: `Missing History (${overview?.counts?.open_missing ?? 0})`,
-                  mobileLabel: `Missing (${overview?.counts?.open_missing ?? 0})`,
-                },
-                {
-                  id: 'documents',
-                  label: `Documents & Upload (${documents.length})`,
-                  mobileLabel: `Docs (${documents.length})`,
-                },
-                { id: 'chat', label: 'AI Chat', mobileLabel: 'AI Chat' },
-              ].map((tab) => (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => selectTab(tab.id)}
-                  className={`inline-flex items-center justify-center rounded-[4px] px-3 sm:px-4 py-2 min-h-[40px] sm:min-h-[36px] text-xs sm:text-sm font-semibold whitespace-nowrap ${
-                    activeTab === tab.id
-                      ? 'bg-cobalt text-parchment'
-                      : 'bg-parchment text-ink hairline hover:bg-parchment-recessed'
-                  }`}
-                >
-                  <span className="sm:hidden">{tab.mobileLabel}</span>
-                  <span className="hidden sm:inline">{tab.label}</span>
-                </button>
-              ))}
+            <div className="relative z-10 pt-2">
+              <SlidingToggle
+                variant="cream"
+                size="sm"
+                ariaLabel="Patient chart sections"
+                value={activeTab}
+                onChange={selectTab}
+                className="w-full sm:w-auto"
+                options={[
+                  { id: 'overview', label: 'Overview', cursorLabel: 'View' },
+                  { id: 'anatomy', label: 'Anatomy', cursorLabel: 'Explore' },
+                  { id: 'timeline', label: 'Timeline', cursorLabel: 'View' },
+                  { id: 'compare', label: 'Compare', cursorLabel: 'Compare' },
+                  {
+                    id: 'radar',
+                    label: 'Radar',
+                    badge: overview?.counts?.open_discrepancies ?? 0,
+                    badgeAlert: (overview?.counts?.open_discrepancies ?? 0) > 0,
+                    cursorLabel: 'Inspect',
+                  },
+                  { id: 'brief', label: '20s Brief', cursorLabel: 'Play' },
+                  {
+                    id: 'missing',
+                    label: 'Missing',
+                    badge: overview?.counts?.open_missing ?? 0,
+                    cursorLabel: 'View',
+                  },
+                  {
+                    id: 'documents',
+                    label: 'Docs',
+                    badge: documents.length,
+                    cursorLabel: 'Upload',
+                  },
+                  { id: 'chat', label: 'AI Chat', cursorLabel: 'Ask' },
+                ]}
+              />
             </div>
           </section>
 
-          <VoiceCommandBar
-            patientId={patientId}
-            onAction={(payload) => {
-              if (payload.action === 'open_reports') selectTab('documents')
-              if (payload.action === 'ask_timeline') selectTab('timeline')
-              if (payload.action === 'guide_upload') selectTab('documents')
-            }}
-          />
+          {patientId && <VoiceCommandBar patientId={patientId} />}
 
           {activeTab === 'overview' && (
             <div className="space-y-6">
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 <div className="daylight-card p-5">
-                  <p className="text-xs tracking-normal text-muted-slate">Documents</p>
-                  <p className="mt-1 font-display text-2xl font-semibold text-primary-navy">
+                  <p className="text-xs uppercase tracking-wider text-muted-slate">Documents</p>
+                  <p className="mt-1 font-display text-2xl font-bold text-primary-navy">
                     {overview?.counts?.documents ?? 0}
                   </p>
                 </div>
                 <div className="daylight-card p-5">
-                  <p className="text-xs tracking-normal text-muted-slate">Extracted Facts</p>
-                  <p className="mt-1 font-display text-2xl font-semibold text-primary-navy">
+                  <p className="text-xs uppercase tracking-wider text-muted-slate">Extracted Facts</p>
+                  <p className="mt-1 font-display text-2xl font-bold text-primary-navy">
                     {overview?.counts?.facts ?? 0}
                   </p>
                 </div>
                 <div className="daylight-card p-5">
-                  <p className="text-xs tracking-normal text-muted-slate">Open Conflicts</p>
-                  <p className="mt-1 font-display text-2xl font-semibold text-alert-red">
+                  <p className="text-xs uppercase tracking-wider text-muted-slate">Open Conflicts</p>
+                  <p className="mt-1 font-display text-2xl font-bold text-alert-red">
                     {overview?.counts?.open_discrepancies ?? 0}
                   </p>
                 </div>
                 <div className="daylight-card p-5">
-                  <p className="text-xs tracking-normal text-muted-slate">Not Found Items</p>
-                  <p className="mt-1 font-display text-2xl font-semibold text-primary-navy">
+                  <p className="text-xs uppercase tracking-wider text-muted-slate">Not Found Items</p>
+                  <p className="mt-1 font-display text-2xl font-bold text-primary-navy">
                     {overview?.counts?.open_missing ?? 0}
                   </p>
                 </div>
               </div>
 
-              {hasProcessedReport({ documents }) ? (
-                <AnatomyExplorer
-                  facts={[...(overview?.medications || []), ...(overview?.allergies || [])]}
-                  hotspots={focus.organHotspots}
-                  sex={patient?.sex || ''}
-                />
-              ) : (
-                <AnatomyUnlockPrompt onUpload={() => selectTab('documents')} />
-              )}
-
               <div className="grid gap-4 md:grid-cols-2">
                 <section className="daylight-card p-6 space-y-3">
-                  <h3 className="font-display text-sm font-semibold text-primary-navy">
+                  <h3 className="font-display text-sm font-bold text-primary-navy">
                     Documented Medications & Allergies
                   </h3>
                   <div className="space-y-2 text-xs">
@@ -350,7 +319,7 @@ export function PatientDetailPage() {
 
                 <section className="daylight-card p-6 space-y-3">
                   <div className="flex items-center justify-between">
-                    <h3 className="font-display text-sm font-semibold text-primary-navy">Open Conflict Alerts</h3>
+                    <h3 className="font-display text-sm font-bold text-primary-navy">Open Conflict Alerts</h3>
                     <button
                       type="button"
                       onClick={() => setActiveTab('radar')}
@@ -378,6 +347,18 @@ export function PatientDetailPage() {
             </div>
           )}
 
+          {activeTab === 'anatomy' && (
+            <AnatomyExplorer
+              patient={patient}
+              documents={documents}
+              processedCount={overview?.counts?.processed_documents}
+              facts={patientFacts}
+              discrepancies={overview?.open_discrepancies || []}
+              onOpenDocument={openSignedPdf}
+              onRequestUpload={() => selectTab('documents')}
+            />
+          )}
+
           {activeTab === 'timeline' && (
             <TimelineTab patientId={patientId} canEditFacts onOpenDocument={openSignedPdf} />
           )}
@@ -395,7 +376,16 @@ export function PatientDetailPage() {
           )}
 
           {activeTab === 'brief' && (
-            <BriefTab patientId={patientId} onOpenDocument={openSignedPdf} />
+            <BriefTab
+              patientId={patientId}
+              patient={patient}
+              documents={documents}
+              processedCount={overview?.counts?.processed_documents}
+              facts={patientFacts}
+              discrepancies={overview?.open_discrepancies || []}
+              onOpenDocument={openSignedPdf}
+              onRequestUpload={() => selectTab('documents')}
+            />
           )}
 
           {activeTab === 'missing' && <MissingHistoryTab patientId={patientId} />}
@@ -409,14 +399,33 @@ export function PatientDetailPage() {
               <section className="daylight-card p-6">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div>
-                    <h3 className="font-display text-base font-semibold text-primary-navy">
-                      Upload & Extract Medical PDFs
+                    <h3 className="font-display text-base font-bold text-[#1525A8]">
+                      Upload Medical Records
                     </h3>
-                    <p className="text-xs text-muted-slate mt-0.5">
-                      PDF or photo (max 15 MB). Upload a file; the report date is detected and placed on the timeline.
+                    <p className="text-xs text-[#535775] mt-0.5">
+                      PDFs or prescription photos (max 15 MB). Upload files from disk.
                     </p>
                   </div>
-                  <ReportCaptureBar disabled={uploading} uploading={uploading} onFiles={handleFileQueue} />
+                  <div className="w-full sm:w-auto flex sm:flex-wrap items-center gap-2.5">
+                    <label
+                      data-cursor="Upload"
+                      className={`btn-ios-primary w-full sm:w-auto min-h-[42px] px-4 cursor-pointer ${
+                        uploading ? 'opacity-55 pointer-events-none' : ''
+                      }`}
+                    >
+                      <Upload className="h-4 w-4 shrink-0" />
+                      {uploading ? 'Processing...' : 'Upload PDF / File'}
+                      <input
+                        ref={fileInputRef}
+                        type="file"
+                        accept="application/pdf,.pdf,image/*"
+                        multiple
+                        disabled={uploading}
+                        onChange={handleFileQueue}
+                        className="sr-only"
+                      />
+                    </label>
+                  </div>
                 </div>
 
                 {uploadQueue.length > 0 && (
@@ -526,6 +535,7 @@ export function PatientDetailPage() {
           onClose={() => setViewer(null)}
         />
       )}
+
     </AppShell>
   )
 }

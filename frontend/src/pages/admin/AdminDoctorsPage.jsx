@@ -78,7 +78,7 @@ export function AdminDoctorsPage() {
     >
       <div className="grid gap-6 lg:grid-cols-12">
         <section className="lg:col-span-4 daylight-card p-6 h-fit">
-          <h2 className="font-display text-base font-semibold text-primary-navy">Invite Doctor</h2>
+          <h2 className="font-display text-base font-bold text-primary-navy">Invite Doctor</h2>
           <form onSubmit={handleCreate} className="mt-4 space-y-4">
             <div>
               <label htmlFor="doc-name" className="block text-xs font-medium text-ink mb-1">

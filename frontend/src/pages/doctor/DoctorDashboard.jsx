@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { AlertCircle, ArrowRight, CheckCircle2, FileText, FolderKanban, QrCode, Upload, Users } from 'lucide-react'
 import { AppShell } from '../../components/layout/AppShell'
 import { DOCTOR_NAV } from '../../lib/nav'
@@ -7,10 +7,13 @@ import { useAuth } from '../../context/AuthContext'
 import { apiRequest } from '../../lib/api'
 import { useToast } from '../../context/ToastContext'
 import { EmptyState, ErrorState, LoadingSkeleton } from '../../components/ui/States'
+import { SlidingToggle } from '../../components/ui/SlidingToggle'
 import { BalanceRing, DaylightWaveBackdrop } from '../../components/ui/DaylightAccents'
 import { QRScannerModal } from '../../components/doctor/QRScannerModal'
 import { ContradictionCard } from '../../components/doctor/RadarTab'
 import { DocumentViewerModal } from '../../components/doctor/DocumentViewerModal'
+import { AnatomyExplorer } from '../../components/doctor/AnatomyExplorer'
+import { VoiceCommandBar } from '../../components/voice/VoiceCommandBar'
 
 export function DoctorDashboard() {
   const { profile } = useAuth()
@@ -24,6 +27,9 @@ export function DoctorDashboard() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [scannerOpen, setScannerOpen] = useState(false)
+  const [selectedPatientId, setSelectedPatientId] = useState('')
+  const [selectedDocuments, setSelectedDocuments] = useState([])
+  const navigate = useNavigate()
   const toast = useToast()
 
   const loadData = async (silent = false) => {
@@ -33,6 +39,9 @@ export function DoctorDashboard() {
       const res = await apiRequest('/patients')
       const list = res.items || []
       setPatients(list)
+      setSelectedPatientId((prev) =>
+        prev && list.some((p) => p.id === prev) ? prev : list[0]?.id || ''
+      )
 
       const targetPatients = list.slice(0, 12)
       const [ovEntries, discLists] = await Promise.all([
@@ -83,6 +92,27 @@ export function DoctorDashboard() {
     loadData()
   }, [])
 
+  useEffect(() => {
+    let cancelled = false
+    async function loadSelectedDocuments() {
+      if (!selectedPatientId) {
+        setSelectedDocuments([])
+        return
+      }
+      try {
+        const res = await apiRequest(`/patients/${selectedPatientId}/documents`)
+        if (!cancelled) setSelectedDocuments(res.items || [])
+      } catch {
+        if (!cancelled) setSelectedDocuments([])
+      }
+    }
+    loadSelectedDocuments()
+    return () => {
+      cancelled = true
+    }
+  }, [selectedPatientId])
+
+
   const handleVerifyContradiction = async (id, status) => {
     setBusyId(id)
     try {
@@ -127,6 +157,24 @@ export function DoctorDashboard() {
         ? verifiedContradictions
         : contradictions
 
+  const selectedPatient = patients.find((p) => p.id === selectedPatientId) || patients[0] || null
+  const selectedOverview = selectedPatient ? overviews[selectedPatient.id] || null : null
+  const selectedPatientFacts = selectedOverview
+    ? [
+        ...(selectedOverview.allergies || []),
+        ...(selectedOverview.medications || []),
+        ...(selectedOverview.diagnoses || []),
+        ...(selectedOverview.labs || []),
+        ...(selectedOverview.procedures || []),
+      ]
+    : []
+  const selectedPatientDiscrepancies = selectedOverview
+    ? [
+        ...(selectedOverview.open_discrepancies || []),
+        ...(selectedOverview.resolved_discrepancies || []),
+      ]
+    : []
+
   return (
     <AppShell
       title={`Good day, ${profile?.full_name || 'Clinician'}`}
@@ -143,7 +191,7 @@ export function DoctorDashboard() {
             <div className="lg:col-span-5 daylight-card relative overflow-hidden p-6 flex items-center justify-between gap-4">
               <DaylightWaveBackdrop variant="lavender" />
               <div className="relative z-10 space-y-1">
-                <h2 className="font-display text-xl font-semibold text-primary-navy">
+                <h2 className="font-display text-xl font-bold text-primary-navy">
                   Record Clarity
                 </h2>
                 <p className="text-xs text-muted-slate">
@@ -165,7 +213,7 @@ export function DoctorDashboard() {
             <div className="lg:col-span-7 daylight-lavender-card relative overflow-hidden p-6 flex flex-col justify-between">
               <DaylightWaveBackdrop variant="lavender" />
               <div className="relative z-10 max-w-md space-y-1.5">
-                <h2 className="font-display text-2xl font-semibold text-primary-navy leading-snug">
+                <h2 className="font-display text-2xl font-bold text-primary-navy leading-snug">
                   Timelines, conflicts &amp; verified citations
                 </h2>
                 <p className="text-xs text-secondary-navy/85">
@@ -179,12 +227,13 @@ export function DoctorDashboard() {
                 </Link>
                 <button
                   type="button"
+                  data-cursor="Upload"
                   onClick={() => setScannerOpen(true)}
                   className="btn-ios-secondary w-full sm:w-auto px-3 sm:px-5"
                 >
                   <QrCode className="h-4 w-4 shrink-0" />
-                  <span className="sm:hidden">Scan QR</span>
-                  <span className="hidden sm:inline">Scan MedistoryID QR</span>
+                  <span className="sm:hidden">Upload QR</span>
+                  <span className="hidden sm:inline">Upload MedistoryID QR</span>
                 </button>
                 <Link to="/doctor/patients" className="btn-ios-secondary w-full sm:w-auto px-3 sm:px-5">
                   <span className="sm:hidden">Directory</span>
@@ -204,7 +253,7 @@ export function DoctorDashboard() {
               </div>
               <div className="relative z-10">
                 <p className="text-xs text-muted-slate">Assigned Patients</p>
-                <p className="font-display text-2xl font-semibold text-primary-navy">{patients.length}</p>
+                <p className="font-display text-2xl font-bold text-primary-navy">{patients.length}</p>
               </div>
             </div>
             <div className="daylight-card relative overflow-hidden p-5 flex items-center gap-4">
@@ -214,7 +263,7 @@ export function DoctorDashboard() {
               </div>
               <div className="relative z-10">
                 <p className="text-xs text-muted-slate">Documents</p>
-                <p className="font-display text-2xl font-semibold text-primary-navy">{totalDocs}</p>
+                <p className="font-display text-2xl font-bold text-primary-navy">{totalDocs}</p>
               </div>
             </div>
             <div className="daylight-card relative overflow-hidden p-5 flex items-center gap-4">
@@ -224,7 +273,7 @@ export function DoctorDashboard() {
               </div>
               <div className="relative z-10">
                 <p className="text-xs text-muted-slate">Needs Verification</p>
-                <p className="font-display text-2xl font-semibold text-primary-navy">{totalVerify}</p>
+                <p className="font-display text-2xl font-bold text-primary-navy">{totalVerify}</p>
               </div>
             </div>
             <div className="daylight-card relative overflow-hidden p-5 flex items-center gap-4">
@@ -243,7 +292,7 @@ export function DoctorDashboard() {
               <div className="relative z-10">
                 <p className="text-xs text-muted-slate">Discrepancy Alerts</p>
                 <div className="flex items-baseline gap-2">
-                  <p className="font-display text-2xl font-semibold text-primary-navy">{totalDiscrepancies}</p>
+                  <p className="font-display text-2xl font-bold text-primary-navy">{totalDiscrepancies}</p>
                   <span className="text-[11px] font-semibold text-success-green">
                     {totalResolvedDiscrepancies} verified
                   </span>
@@ -252,37 +301,61 @@ export function DoctorDashboard() {
             </div>
           </section>
 
+          {/* Personalized Human Anatomy Explorer — unlocks after a processed report */}
+          <AnatomyExplorer
+            patient={selectedPatient || profile}
+            documents={selectedDocuments}
+            facts={selectedPatientFacts}
+            discrepancies={selectedPatientDiscrepancies}
+            onRequestUpload={() => navigate('/doctor/upload')}
+            onOpenDocument={(docId, page, bbox, quoteText) =>
+              setViewer({ documentId: docId, page: page || 1, bbox, quoteText })
+            }
+            headerExtra={
+              patients.length > 1 ? (
+                <label className="inline-flex items-center gap-2 text-xs font-semibold text-[#535775]">
+                  <span className="sr-only">Select patient anatomy</span>
+                  <select
+                    aria-label="Select patient anatomy"
+                    value={selectedPatient?.id || ''}
+                    onChange={(e) => setSelectedPatientId(e.target.value)}
+                    className="rounded-xl border border-[#D4CCB0] bg-[#FFFDF5] px-3 py-1.5 min-h-[38px] text-xs font-semibold text-[#1525A8] focus:border-[#1525A8] focus:outline-none focus:ring-2 focus:ring-[#1525A8]/25"
+                  >
+                    {patients.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.full_name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ) : null
+            }
+          />
+
           {/* Direct Dashboard Contradiction Verification Queue */}
           <section className="space-y-4">
             <div className="daylight-card p-5 flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 className="font-display text-base font-semibold text-primary-navy">
+                <h2 className="font-display text-base font-bold text-primary-navy">
                   Patient Contradictions &amp; Verification
                 </h2>
                 <p className="text-xs text-muted-slate mt-0.5">
                   Verify contradictions directly here — dashboard counts and the patient’s stored summary update immediately.
                 </p>
               </div>
-              <div className="grid grid-cols-3 gap-2 w-full sm:w-auto sm:inline-flex">
-                {[
-                  { id: 'all', label: `All (${contradictions.length})` },
-                  { id: 'open', label: `Open (${openContradictions.length})` },
-                  { id: 'verified', label: `Verified (${verifiedContradictions.length})` },
-                ].map((tab) => (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => setFilter(tab.id)}
-                    className={`rounded-full px-3 py-2 min-h-[38px] text-xs font-semibold text-center whitespace-nowrap transition-all ${
-                      filter === tab.id
-                        ? 'bg-primary-navy text-parchment '
-                        : 'bg-pale-lavender/80 text-primary-navy hover:bg-soft-lavender/70'
-                    }`}
-                  >
-                    {tab.label}
-                  </button>
-                ))}
-              </div>
+              <SlidingToggle
+                variant="cream"
+                size="sm"
+                ariaLabel="Filter contradictions"
+                value={filter}
+                onChange={setFilter}
+                className="w-full sm:w-auto"
+                options={[
+                  { id: 'all', label: 'All', badge: contradictions.length, cursorLabel: 'Filter' },
+                  { id: 'open', label: 'Open', badge: openContradictions.length, badgeAlert: openContradictions.length > 0, cursorLabel: 'Filter' },
+                  { id: 'verified', label: 'Verified', badge: verifiedContradictions.length, cursorLabel: 'Filter' },
+                ]}
+              />
             </div>
 
             {visibleContradictions.length === 0 ? (
@@ -322,6 +395,7 @@ export function DoctorDashboard() {
           </section>
         </div>
       )}
+      {selectedPatientId && <VoiceCommandBar patientId={selectedPatientId} />}
       {scannerOpen && <QRScannerModal onClose={() => setScannerOpen(false)} />}
       {viewer && (
         <DocumentViewerModal

@@ -1,6 +1,8 @@
 import { firebaseAuth } from './firebase'
 import { supabase } from './supabase'
 
+export const DEMO_TOKEN_KEY = 'medistory_demo_token'
+
 const HOSTNAME = typeof window !== 'undefined' ? window.location.hostname : ''
 
 const IS_LOCAL_HOST = HOSTNAME === 'localhost' || HOSTNAME === '127.0.0.1'

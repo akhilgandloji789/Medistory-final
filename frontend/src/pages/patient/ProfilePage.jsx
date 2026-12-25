@@ -44,26 +44,26 @@ export function ProfilePage() {
               <UserCheck className="h-5 w-5" />
             </div>
             <div>
-              <h2 className="font-display text-lg font-semibold text-primary-navy">{patient?.full_name}</h2>
+              <h2 className="font-display text-lg font-bold text-primary-navy">{patient?.full_name}</h2>
               <p className="text-xs text-muted-slate">{profile?.email}</p>
             </div>
           </div>
           <dl className="relative z-10 grid gap-4 sm:grid-cols-2 text-sm">
-            <div className="rounded-[5px] bg-[#FBF8EC]/90 p-4">
+            <div className="rounded-[18px] bg-[#F4F2FE]/90 p-4">
               <dt className="text-xs text-muted-slate">Patient Code</dt>
               <dd className="font-mono font-semibold text-primary-navy mt-0.5">{patient?.patient_code}</dd>
             </div>
-            <div className="rounded-[5px] bg-[#FBF8EC]/90 p-4">
+            <div className="rounded-[18px] bg-[#F4F2FE]/90 p-4">
               <dt className="text-xs text-muted-slate">Date of Birth / Sex</dt>
               <dd className="font-semibold text-ink mt-0.5">
                 {patient?.date_of_birth || 'Unknown'} · {patient?.sex || 'N/A'}
               </dd>
             </div>
-            <div className="rounded-[5px] bg-[#FBF8EC]/90 p-4">
+            <div className="rounded-[18px] bg-[#F4F2FE]/90 p-4">
               <dt className="text-xs text-muted-slate">Blood Group</dt>
               <dd className="font-semibold text-ink mt-0.5">{patient?.blood_group || 'N/A'}</dd>
             </div>
-            <div className="rounded-[5px] bg-[#FBF8EC]/90 p-4">
+            <div className="rounded-[18px] bg-[#F4F2FE]/90 p-4">
               <dt className="text-xs text-muted-slate">Emergency Contact</dt>
               <dd className="font-semibold text-ink mt-0.5">
                 {patient?.emergency_contact_name || 'Not set'} ({patient?.emergency_contact_phone || '—'})

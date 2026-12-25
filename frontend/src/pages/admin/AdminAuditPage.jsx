@@ -51,7 +51,7 @@ export function AdminAuditPage() {
               value={actionFilter}
               onChange={(e) => setActionFilter(e.target.value)}
               placeholder="Filter by action (e.g. document, access)..."
-              className="w-full rounded-full bg-parchment-elevated pl-10 pr-4 py-2.5 text-sm "
+              className="w-full rounded-full bg-white/90 pl-10 pr-4 py-2.5 text-sm shadow-card"
             />
           </div>
           <button type="submit" className="btn-ios-primary px-6">

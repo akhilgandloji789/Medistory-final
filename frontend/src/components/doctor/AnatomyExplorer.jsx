@@ -1,284 +1,619 @@
-import { useMemo, useRef, useState } from 'react'
-import { Minus, Plus, RotateCcw } from 'lucide-react'
-import { LivingAnatomy } from '../ui/LivingAnatomy'
-import { useClinicalFocus } from '../../context/ClinicalFocusContext'
+import { useEffect, useMemo, useState } from 'react'
+import {
+  Activity,
+  Bone,
+  Brain,
+  Dumbbell,
+  ExternalLink,
+  FileUp,
+  HeartPulse,
+  Layers,
+  Upload,
+  User,
+} from 'lucide-react'
+import { detectAnatomyGender } from '../../lib/anatomyGender'
+import {
+  classifyFactContext,
+  classifyRegionContext,
+  evaluateAnatomyReadiness,
+} from '../../lib/anatomyGating'
+import {
+  ANATOMY_LAYERS,
+  ANATOMY_SUBSTRUCTURES,
+  matchFactsToRegionStrict,
+} from '../../lib/anatomyModel3D'
+import { SlidingToggle } from '../ui/SlidingToggle'
+import { Anatomy3DCanvas } from './Anatomy3DCanvas'
 
-export const ANATOMY_ORGANS = [
-  {
-    id: 'thyroid',
-    label: 'Thyroid',
-    x: 50,
-    y: 16.8,
-    keywords: ['thyroid', 'tsh', 't3', 't4', 'hashimoto', 'goitre', 'goiter', 'levothyroxine', 'thyronorm', 'hypothyroid'],
-  },
+const GENDER_LABELS = {
+  female: 'Female',
+  male: 'Male',
+  neutral: 'Neutral',
+}
+
+// Calibrated clinical organ systems mapped strictly to real report records
+const REGIONS = [
   {
     id: 'heart',
-    label: 'Heart',
-    x: 53.7,
-    y: 26.8,
+    label: 'Heart & Vessels',
+    short: 'Heart',
     keywords: [
+      'card',
       'heart',
-      'cardiac',
       'coronary',
-      'hypertension',
+      'angio',
+      'hypertens',
+      'bp',
       'blood pressure',
-      'bp ',
-      'troponin',
-      'ecg',
+      'lisinopril',
+      'atorva',
+      'statin',
       'cad',
       'cholesterol',
       'lipid',
-      'atorvastatin',
-      'amlodipine',
-      'telmisartan',
-      'losartan',
-      'atenolol',
     ],
+    summary: 'Cardiac rhythm, vascular perfusion, blood pressure & lipid history.',
   },
   {
-    id: 'lungs',
-    label: 'Lungs',
-    x: 46.2,
-    y: 28.4,
-    keywords: ['lung', 'asthma', 'respiratory', 'salbutamol', 'budesonide', 'montelukast', 'wheeze', 'copd'],
-  },
-  {
-    id: 'pancreas',
-    label: 'Pancreas',
-    x: 50,
-    y: 39.5,
+    id: 'neuro',
+    label: 'Brain & Nerves',
+    short: 'Nerves',
     keywords: [
-      'pancrea',
-      'diabetes',
-      'hba1c',
-      'glucose',
-      'insulin',
-      'metformin',
-      'glimepiride',
-      'sitagliptin',
-      'amylase',
-      'lipase',
-      'glucophage',
-      'glycomet',
+      'brain',
+      'neuro',
+      'migraine',
+      'headache',
+      'nerve',
+      'stroke',
+      'seizure',
+      'penicillin',
+      'allergy',
+      'amoxicillin',
+      'sulfa',
+      'retinal',
+      'ophthalm',
     ],
+    summary: 'Central & peripheral nervous pathways, allergies & neuro-sensory findings.',
   },
   {
-    id: 'kidneys',
-    label: 'Kidneys',
-    x: 50,
-    y: 45.5,
-    keywords: ['kidney', 'renal', 'creatinine', 'egfr', 'urea', 'nephro', 'dialysis'],
+    id: 'endocrine',
+    label: 'Thyroid & Endocrine',
+    short: 'Endocrine',
+    keywords: ['thyroid', 'tsh', 'levothyroxine', 'endocrine', 'hormone'],
+    summary: 'Thyroid regulation and endocrine hormone panels.',
+  },
+  {
+    id: 'metabolic',
+    label: 'Metabolic & Pancreas',
+    short: 'Metabolic',
+    keywords: ['diabet', 'hba1c', 'a1c', 'glucose', 'metformin', 'insulin', 'liver', 'hepatic'],
+    summary: 'Glycemic control, HbA1c progression & metabolic medication dosing.',
+  },
+  {
+    id: 'renal',
+    label: 'Kidneys & Renal',
+    short: 'Renal',
+    keywords: ['kidney', 'renal', 'creatinine', 'egfr', 'urea', 'urine'],
+    summary: 'Renal clearance monitoring and medication safety correlation.',
+  },
+  {
+    id: 'skeletal',
+    label: 'Skeleton & Bone',
+    short: 'Skeleton',
+    keywords: ['bone', 'vitamin d', 'dexa', 'osteo', 'joint', 'fracture', 'calcium', 'spine'],
+    summary: 'Axial & appendicular skeleton highlights and bone density markers.',
   },
 ]
 
-function factText(fact) {
-  return [
-    fact?.name,
-    fact?.value,
-    fact?.dosage,
-    fact?.frequency,
-    fact?.category,
-    fact?.note,
-    fact?.source_label,
-    fact?.label,
-    fact?.normalized_name,
-  ]
-    .filter(Boolean)
-    .join(' ')
-    .toLowerCase()
+const LAYER_ICONS = {
+  all: Layers,
+  muscles: Dumbbell,
+  nerves: Brain,
+  skeleton: Bone,
+  organs: HeartPulse,
 }
 
-export function matchOrganFacts(organId, facts = []) {
-  const organ = ANATOMY_ORGANS.find((item) => item.id === organId)
-  if (!organ) return []
-  return facts.filter((fact) => {
-    const text = ` ${factText(fact)} `
-    return organ.keywords.some((keyword) => text.includes(keyword))
-  })
-}
-
-function ringClass(tier, active) {
-  if (tier === 'conflict') return 'organ-ring-conflict'
-  if (tier === 'documented') return 'organ-ring-documented'
-  if (tier === 'indicated') return 'organ-ring-indicated'
-  return active ? 'border-cobalt bg-cobalt/15' : 'border-cobalt/70 bg-parchment/40'
+const CONTEXT_RING_STYLE = {
+  documented: {
+    label: 'Documented condition',
+    shortBadge: 'Documented',
+    badgeClass: 'text-[#B91C1C]',
+    dotClass: 'bg-[#B91C1C]',
+  },
+  medication: {
+    label: 'Medication-indicated',
+    shortBadge: 'Med-indicated',
+    badgeClass: 'text-[#B45309]',
+    dotClass: 'bg-[#D97706]',
+  },
+  lab: {
+    label: 'Lab finding',
+    shortBadge: 'Lab',
+    badgeClass: 'text-[#1525A8]',
+    dotClass: 'bg-[#1525A8]',
+  },
+  none: {
+    label: 'No mapped findings',
+    shortBadge: 'Unmapped',
+    badgeClass: 'text-[#535775]',
+    dotClass: 'bg-[#DCD5B9]',
+  },
 }
 
 export function AnatomyExplorer({
+  patient = null,
   facts = [],
-  selectedOrgan = null,
-  onSelectOrgan,
-  title = 'Anatomy explorer',
-  hotspots = null,
-  sex = '',
+  discrepancies = [],
+  documents = null,
+  processedCount = null,
+  onOpenDocument = null,
+  onRequestUpload = null,
+  headerExtra = null,
 }) {
-  const stageRef = useRef(null)
-  const [zoom, setZoom] = useState(1)
-  const [tilt, setTilt] = useState({ x: 0, y: 0 })
-  const focus = useClinicalFocus()
-  const reduceMotion =
-    typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
-
-  const resolvedOrgan = selectedOrgan ?? focus.selectedOrgan
-  const hotspotRows = hotspots || focus.organHotspots || []
-  const hotspotByOrgan = useMemo(() => {
-    const map = {}
-    hotspotRows.forEach((row) => {
-      map[row.organ] = row
-    })
-    return map
-  }, [hotspotRows])
-
-  const matched = useMemo(
-    () => (resolvedOrgan ? matchOrganFacts(resolvedOrgan, facts) : []),
-    [facts, resolvedOrgan]
+  const readiness = useMemo(
+    () => evaluateAnatomyReadiness({ documents, processedCount, facts }),
+    [documents, processedCount, facts]
   )
 
-  const handleMove = (event) => {
-    if (reduceMotion || !stageRef.current) return
-    const rect = stageRef.current.getBoundingClientRect()
-    const px = (event.clientX - rect.left) / rect.width - 0.5
-    const py = (event.clientY - rect.top) / rect.height - 0.5
-    setTilt({ x: py * -8, y: px * 10 })
-  }
+  const autoGender = useMemo(() => detectAnatomyGender(patient), [patient])
+  const [overrideGender, setOverrideGender] = useState('auto')
+  const [layer, setLayer] = useState('all')
+  const [selectedRegionId, setSelectedRegionId] = useState('heart')
+  const [activeSubstructure, setActiveSubstructure] = useState(null)
 
-  const selectOrgan = (organId) => {
-    const next = resolvedOrgan === organId ? null : organId
-    onSelectOrgan?.(next)
-    focus.setSelectedOrgan(next)
-    if (next) {
-      const ids = matchOrganFacts(next, facts).map((item) => item.id || item.fact_id).filter(Boolean)
-      focus.focusFacts(ids, next)
-    } else {
-      focus.focusFacts([], null)
+  // STRICT REAL-PATIENT DATA ONLY: ignore any facts if no processed reports exist
+  const verifiedFactsPool = useMemo(
+    () => (readiness.ready && Array.isArray(facts) ? facts : []),
+    [readiness.ready, facts]
+  )
+
+  const regionContexts = useMemo(() => {
+    const map = {}
+    for (const r of REGIONS) {
+      map[r.id] = classifyRegionContext(matchFactsToRegionStrict(verifiedFactsPool, r.keywords))
     }
-  }
+    return map
+  }, [verifiedFactsPool])
 
-  const resetView = () => {
-    setZoom(1)
-    setTilt({ x: 0, y: 0 })
-    onSelectOrgan?.(null)
-    focus.setSelectedOrgan(null)
-    focus.focusFacts([], null)
-  }
+  useEffect(() => {
+    if (!readiness.ready) return
+    if ((regionContexts[selectedRegionId]?.total || 0) === 0) {
+      const firstPopulated = REGIONS.find((r) => (regionContexts[r.id]?.total || 0) > 0)
+      if (firstPopulated && firstPopulated.id !== selectedRegionId) {
+        setSelectedRegionId(firstPopulated.id)
+      }
+    }
+  }, [readiness.ready, regionContexts, patient?.id]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const activeGender = overrideGender === 'auto' ? autoGender.gender : overrideGender
+  const genderLabel = GENDER_LABELS[activeGender] || 'Neutral'
+  const activeRegion = REGIONS.find((r) => r.id === selectedRegionId) || REGIONS[0]
+  const activeContext = regionContexts[activeRegion.id] || classifyRegionContext([])
+  const activeLayerMeta = ANATOMY_LAYERS.find((l) => l.id === layer) || ANATOMY_LAYERS[0]
+
+  const matchedFacts = useMemo(
+    () => matchFactsToRegionStrict(verifiedFactsPool, activeRegion.keywords),
+    [verifiedFactsPool, activeRegion]
+  )
+
+  const matchedDiscrepancies = useMemo(() => {
+    if (!readiness.ready || !Array.isArray(discrepancies)) return []
+    return discrepancies.filter((d) => {
+      const hay = `${d.explanation || ''} ${d.type || ''}`.toLowerCase()
+      return activeRegion.keywords.some((kw) => hay.includes(kw))
+    })
+  }, [readiness.ready, discrepancies, activeRegion])
+
+  const visibleSubstructures = useMemo(() => {
+    if (layer === 'all') return ANATOMY_SUBSTRUCTURES.slice(0, 6)
+    return ANATOMY_SUBSTRUCTURES.filter((s) => s.layer === layer)
+  }, [layer])
+
+  const sourceLabel =
+    overrideGender !== 'auto'
+      ? `Manual: ${genderLabel}`
+      : autoGender.source === 'record'
+        ? `From report sex: ${genderLabel}`
+        : autoGender.source === 'inferred'
+          ? `Inferred from name: ${genderLabel}`
+          : 'Neutral fallback'
+
+  const statusSubtitle = readiness.ready
+    ? `Interactive 3D Clinical Atlas · ${readiness.processedCount} processed report${readiness.processedCount === 1 ? '' : 's'}`
+    : readiness.pendingCount > 0
+      ? `Interactive 3D Clinical Atlas · ${readiness.pendingCount} report${readiness.pendingCount === 1 ? '' : 's'} processing`
+      : 'Interactive 3D Clinical Atlas · No uploaded reports yet'
+
+  const layerOptions = useMemo(
+    () =>
+      ANATOMY_LAYERS.map((l) => ({
+        id: l.id,
+        label: l.short,
+        icon: LAYER_ICONS[l.id],
+        cursorLabel: 'Layer',
+      })),
+    []
+  )
 
   return (
-    <section className="overflow-hidden rounded-[6px] bg-parchment-elevated text-ink hairline" data-testid="anatomy-explorer">
-      <div className="flex items-start justify-between gap-3 px-4 pt-4">
-        <div>
-          <h2 className="font-display text-2xl leading-none">{title}</h2>
-          <p className="mt-1 text-xs text-muted-slate">
-            Personalized from this patient’s extracted report
-            {sex ? ` · ${sex}` : ''}. Solid cobalt = documented condition. Dashed amber = medication-indicated context.
-            Pulsing crimson = duplicate-salt conflict.
+    <section
+      aria-label="Personalized 3D Human Anatomy Explorer"
+      data-testid="anatomy-explorer"
+      data-anatomy-ready={readiness.ready ? 'true' : 'false'}
+      data-anatomy-gender={activeGender}
+      data-anatomy-layer={layer}
+      className="daylight-card overflow-hidden min-w-0 max-w-full"
+    >
+      {/* Editorial Header */}
+      <div className="border-b border-[#DCD5B9] bg-[#EFEAD5]/75 px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3 sm:gap-4 min-w-0">
+        <div className="min-w-0">
+          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#535775]">
+            {statusSubtitle}
+          </p>
+          <h2 className="font-display text-lg sm:text-xl font-bold text-[#1525A8] leading-snug">
+            Human Anatomy Explorer
+          </h2>
+          <p className="text-xs text-[#535775] mt-0.5 truncate">
+            {patient?.full_name ? `${patient.full_name} · ` : ''}
+            <span data-testid="anatomy-gender-source" className="font-semibold text-[#11163A]">
+              {sourceLabel}
+            </span>
           </p>
         </div>
-        <div className="flex items-center gap-1">
-          <button
-            type="button"
-            aria-label="Zoom out"
-            onClick={() => setZoom((z) => Math.max(0.85, Number((z - 0.1).toFixed(2))))}
-            className="inline-flex h-11 w-11 items-center justify-center rounded-[4px] bg-parchment text-cobalt hairline"
-          >
-            <Minus className="h-4 w-4" />
-          </button>
-          <button
-            type="button"
-            aria-label="Zoom in"
-            onClick={() => setZoom((z) => Math.min(1.45, Number((z + 0.1).toFixed(2))))}
-            className="inline-flex h-11 w-11 items-center justify-center rounded-[4px] bg-parchment text-cobalt hairline"
-          >
-            <Plus className="h-4 w-4" />
-          </button>
-          <button
-            type="button"
-            aria-label="Reset anatomy view"
-            onClick={resetView}
-            className="inline-flex h-11 w-11 items-center justify-center rounded-[4px] bg-parchment text-cobalt hairline"
-          >
-            <RotateCcw className="h-4 w-4" />
-          </button>
+
+        <div className="flex flex-wrap items-center gap-2.5">
+          {headerExtra}
+          <SlidingToggle
+            variant="paper"
+            size="sm"
+            role="group"
+            ariaLabel="Anatomy figure selection"
+            value={overrideGender}
+            onChange={setOverrideGender}
+            options={[
+              { id: 'auto', label: 'Auto', cursorLabel: 'Auto' },
+              { id: 'female', label: 'Female', cursorLabel: 'Female' },
+              { id: 'male', label: 'Male', cursorLabel: 'Male' },
+              { id: 'neutral', label: 'Neutral', cursorLabel: 'Neutral' },
+            ]}
+          />
         </div>
       </div>
 
-      <div
-        ref={stageRef}
-        className="relative mx-auto mt-2 h-[28rem] w-full max-w-md bg-parchment"
-        style={{ perspective: '900px' }}
-        onMouseMove={handleMove}
-        onMouseLeave={() => setTilt({ x: 0, y: 0 })}
-      >
-        <div
-          className="absolute inset-0 origin-center"
-          style={{
-            transform: `rotateX(${tilt.x}deg) rotateY(${tilt.y}deg) scale(${zoom})`,
-            transformStyle: 'preserve-3d',
-            transition: reduceMotion ? 'none' : 'transform 180ms cubic-bezier(0.23, 1, 0.32, 1)',
+      {/* Dedicated Layer Isolation Toolbar: All | Muscles | Nerves | Skeleton & Bones | Organs */}
+      <div className="border-b border-[#E8E3CC] bg-[#FAF6E6]/90 px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3 min-w-0">
+        <SlidingToggle
+          variant="cream"
+          size="xs"
+          role="tablist"
+          ariaLabel="Anatomy layer filters"
+          value={layer}
+          onChange={(next) => {
+            setLayer(next)
+            setActiveSubstructure(null)
           }}
-        >
-          <LivingAnatomy className="h-full w-full" showEcg sex={sex} />
-          {ANATOMY_ORGANS.map((organ) => {
-            const active = resolvedOrgan === organ.id
-            const tier = hotspotByOrgan[organ.id]?.tier || 'none'
-            return (
-              <button
-                key={organ.id}
-                type="button"
-                aria-pressed={active}
-                aria-label={`${organ.label} hotspot`}
-                data-organ={organ.id}
-                data-tier={tier}
-                onClick={() => selectOrgan(organ.id)}
-                className="absolute z-30 -translate-x-1/2 -translate-y-1/2"
-                style={{ left: `${organ.x}%`, top: `${organ.y}%` }}
-              >
-                <span className={`block rounded-full border-2 ${active ? 'h-8 w-8' : 'h-5 w-5'} ${ringClass(tier, active)}`} />
-                {active && (
+          options={layerOptions}
+        />
+        <p className="text-[11px] text-[#535775] hidden md:block">
+          {activeLayerMeta.description}
+        </p>
+      </div>
+
+      {/* Main Split Stage */}
+      <div className="grid lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-[#DCD5B9] min-w-0">
+        {/* Left: Full 360° Interactive Three.js 3D Anatomy Viewport */}
+        <div className="lg:col-span-6 p-4 sm:p-6 bg-[#F6F2DF]/75 flex flex-col justify-between gap-4 min-w-0">
+          {readiness.ready ? (
+            <Anatomy3DCanvas
+              gender={activeGender}
+              activeLayer={layer}
+              regionContexts={regionContexts}
+              selectedRegionId={selectedRegionId}
+              onSelectRegion={(regionId, sub) => {
+                setSelectedRegionId(regionId)
+                if (sub) setActiveSubstructure(sub)
+              }}
+              onHoverSubstructure={(sub) => {
+                if (sub) setActiveSubstructure(sub)
+              }}
+            />
+          ) : (
+            <div
+              data-testid="anatomy-locked"
+              className="flex min-h-[280px] items-center justify-center rounded-2xl border border-dashed border-[#DCD5B9] bg-[#FFFDF5] px-6 text-center"
+            >
+              <p className="max-w-sm text-sm text-[#535775]">
+                Living Anatomy appears after at least one report reaches processing_status done.
+              </p>
+            </div>
+          )}
+
+          {/* Compact Color-Coded Real-Data Legend */}
+          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-[11px] font-medium text-[#535775]">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-2.5 w-2.5 rounded-full border-2 border-[#B91C1C]" aria-hidden="true" />
+              Documented condition
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-2.5 w-2.5 rounded-full border-2 border-dashed border-[#D97706]" aria-hidden="true" />
+              Medication-indicated
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-2.5 w-2.5 rounded-full border-2 border-[#1525A8]" aria-hidden="true" />
+              Lab finding
+            </span>
+          </div>
+
+          {/* Live ECG Reference Strip */}
+          <div className="rounded-xl border border-[#DCD5B9] bg-[#FFFDF5] p-3 shadow-[0_4px_14px_rgba(17,22,58,0.04)]">
+            <div className="flex items-center justify-between text-[11px] mb-1.5">
+              <span className="font-bold uppercase tracking-wider text-[#1525A8] flex items-center gap-1.5">
+                <Activity className="h-3.5 w-3.5 text-[#B91C1C]" />
+                {readiness.ready ? 'Live ECG · Lead II' : 'Cardiac Reference · Lead II'}
+              </span>
+              <span className="font-mono tabular-nums text-[#535775]">
+                Sinus · 72 BPM · 0.83s
+              </span>
+            </div>
+            <div
+              className="rounded-lg border border-[#E8E3CC] bg-[#F6F2DF] overflow-hidden"
+              style={{
+                backgroundImage:
+                  'linear-gradient(to right, rgba(185,28,28,0.08) 1px, transparent 1px), linear-gradient(to bottom, rgba(185,28,28,0.08) 1px, transparent 1px)',
+                backgroundSize: '16px 16px',
+              }}
+            >
+              <svg viewBox="0 0 480 64" className="w-full h-12 block" aria-hidden="true">
+                <path
+                  d="M0 38 L34 38 Q42 29 50 38 L66 38 L74 44 L82 10 L90 54 L98 38 L112 38 Q124 24 136 38 L194 38 Q202 29 210 38 L226 38 L234 44 L242 10 L250 54 L258 38 L272 38 Q284 24 296 38 L354 38 Q362 29 370 38 L386 38 L394 44 L402 10 L410 54 L418 38 L432 38 Q444 24 456 38 L480 38"
+                  fill="none"
+                  stroke="#B91C1C"
+                  strokeOpacity="0.22"
+                  strokeWidth="1.6"
+                />
+                <path
+                  className="anatomy-ecg-trace"
+                  d="M0 38 L34 38 Q42 29 50 38 L66 38 L74 44 L82 10 L90 54 L98 38 L112 38 Q124 24 136 38 L194 38 Q202 29 210 38 L226 38 L234 44 L242 10 L250 54 L258 38 L272 38 Q284 24 296 38 L354 38 Q362 29 370 38 L386 38 L394 44 L402 10 L410 54 L418 38 L432 38 Q444 24 456 38 L480 38"
+                  fill="none"
+                  stroke="#1525A8"
+                  strokeWidth="2.1"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </div>
+          </div>
+        </div>
+
+        {/* Right: Substructures + Body Systems + STRICT real report findings */}
+        <div className="lg:col-span-6 p-4 sm:p-6 space-y-5 bg-[#FFFDF5] min-w-0">
+          {!readiness.ready && (
+            <div
+              data-testid="anatomy-upload-prompt"
+              className="rounded-2xl border border-[#DCD5B9] bg-[#EFEAD5]/70 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5"
+            >
+              <div className="flex items-start gap-3 min-w-0">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#D4CCB0] bg-[#FFFDF5] text-[#1525A8]">
+                  <FileUp className="h-4 w-4" />
+                </div>
+                <div className="min-w-0 space-y-0.5">
+                  <p className="text-xs font-bold text-[#1525A8]">
+                    {readiness.pendingCount > 0
+                      ? `${readiness.pendingCount} report${readiness.pendingCount === 1 ? '' : 's'} processing`
+                      : 'No uploaded reports yet'}
+                  </p>
+                  <p className="text-[11px] text-[#535775] leading-snug">
+                    {readiness.pendingCount > 0
+                      ? 'Findings will highlight onto the organs strictly from this patient’s reports once processed.'
+                      : 'Upload a medical PDF or prescription photo to map real findings onto the organs. Zero placeholder alerts are shown.'}
+                  </p>
+                </div>
+              </div>
+
+              {onRequestUpload && (
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  {onRequestUpload && (
+                    <button
+                      type="button"
+                      onClick={onRequestUpload}
+                      data-cursor="Upload"
+                      className="btn-ios-primary px-3.5 py-2 min-h-[38px] text-xs"
+                    >
+                      <Upload className="h-3.5 w-3.5 shrink-0" />
+                      Upload Report
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Fine-grained Interactive Substructure Chips for Active Layer */}
+          <div>
+            <div className="flex items-center justify-between gap-2 mb-2">
+              <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#535775]">
+                {activeLayerMeta.label} Substructures
+              </p>
+              <span className="text-[10px] font-mono text-[#535775]">
+                Hover or tap to inspect
+              </span>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {visibleSubstructures.map((sub) => {
+                const active = activeSubstructure?.id === sub.id
+                return (
+                  <button
+                    key={sub.id}
+                    type="button"
+                    data-cursor="Inspect"
+                    onClick={() => {
+                      setActiveSubstructure(sub)
+                      setSelectedRegionId(sub.regionId)
+                    }}
+                    className={`rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold transition-[background-color,border-color,color] duration-150 ${
+                      active
+                        ? 'border-[#1525A8] bg-[#1525A8] text-[#F6F2DF]'
+                        : 'border-[#DCD5B9] bg-[#F6F2DF]/65 text-[#11163A] hover:border-[#1525A8]/60 hover:bg-[#EFEAD5]'
+                    }`}
+                  >
+                    {sub.label}
+                  </button>
+                )
+              })}
+            </div>
+            {activeSubstructure && (
+              <div className="mt-2.5 rounded-xl border border-[#DCD5B9] bg-[#FAF6E6]/80 px-3.5 py-2.5">
+                <p className="text-xs font-bold text-[#1525A8]">{activeSubstructure.label}</p>
+                <p className="text-[11px] text-[#535775] leading-snug mt-0.5">
+                  {activeSubstructure.detail}
+                </p>
+              </div>
+            )}
+          </div>
+
+          {/* 6 Clinical Body Systems */}
+          <div className="border-t border-[#E8E3CC] pt-4">
+            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#535775] mb-2.5">
+              Select Body System (Real Report Mapping)
+            </p>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+              {REGIONS.map((region) => {
+                const isSelected = region.id === selectedRegionId
+                const ctx = regionContexts[region.id] || { status: 'none', total: 0 }
+                const style = CONTEXT_RING_STYLE[ctx.status]
+                return (
+                  <button
+                    key={region.id}
+                    type="button"
+                    data-cursor="View"
+                    aria-pressed={isSelected}
+                    onClick={() => setSelectedRegionId(region.id)}
+                    className={`rounded-xl border px-3 py-2.5 min-h-[48px] text-left transition-[background-color,border-color,color,box-shadow,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+                      isSelected
+                        ? 'border-[#1525A8] bg-[#1525A8] text-[#F6F2DF] shadow-[0_8px_20px_rgba(21,37,168,0.2)]'
+                        : 'border-[#DCD5B9] bg-[#F6F2DF]/60 text-[#11163A] hover:border-[#1525A8]/70 hover:bg-[#EFEAD5]'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-bold truncate">{region.short}</span>
+                      <span
+                        className={`font-mono text-[11px] tabular-nums font-bold ${
+                          isSelected ? 'text-[#F3E5A8]' : style.badgeClass
+                        }`}
+                      >
+                        {ctx.total}
+                      </span>
+                    </div>
+                    <p
+                      className={`text-[10px] font-medium mt-0.5 truncate ${
+                        isSelected ? 'text-[#F6F2DF]/80' : 'text-[#535775]'
+                      }`}
+                    >
+                      {ctx.status === 'none' ? 'No records' : style.shortBadge}
+                    </p>
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+
+          <div className="border-t border-[#E8E3CC] pt-4 space-y-3">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h3 className="font-display text-base font-bold text-[#1525A8]">
+                  {activeRegion.label}
+                </h3>
+                <p className="text-xs text-[#535775] mt-0.5">{activeRegion.summary}</p>
+              </div>
+              <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#535775] shrink-0">
+                <User className="h-3.5 w-3.5" />
+                {genderLabel}
+              </span>
+            </div>
+
+            {activeContext.total > 0 && (
+              <p className="text-[11px] font-semibold text-[#535775] tabular-nums">
+                {activeContext.conditionCount} documented condition{activeContext.conditionCount === 1 ? '' : 's'} ·{' '}
+                {activeContext.medicationCount} medication-indicated ·{' '}
+                {activeContext.labCount} lab finding{activeContext.labCount === 1 ? '' : 's'}
+              </p>
+            )}
+
+            {matchedDiscrepancies.length > 0 && (
+              <div className="rounded-xl border border-[#B91C1C]/35 bg-[#B91C1C]/5 p-3.5 space-y-1.5">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-[#B91C1C]">
+                  Linked Record Conflicts ({matchedDiscrepancies.length})
+                </p>
+                {matchedDiscrepancies.map((d) => (
+                  <p key={d.id} className="text-xs text-[#11163A] leading-relaxed">
+                    {d.explanation}
+                  </p>
+                ))}
+              </div>
+            )}
+
+            {matchedFacts.length === 0 ? (
+              <div className="rounded-xl border border-[#DCD5B9] bg-[#F6F2DF]/60 p-4 text-xs text-[#535775]">
+                {readiness.ready ? (
                   <>
-                    <span className="pointer-events-none absolute left-1/2 top-1/2 h-12 w-12 -translate-x-1/2 -translate-y-1/2 rounded-full border border-cobalt/70" />
-                    <span className="pointer-events-none absolute left-1/2 top-1/2 h-16 w-16 -translate-x-1/2 -translate-y-1/2 rounded-full border border-cobalt/35" />
+                    No extracted records mapped specifically to <strong>{activeRegion.label}</strong> from this patient’s uploaded reports.
+                  </>
+                ) : (
+                  <>
+                    No uploaded reports yet for <strong>{patient?.full_name || 'this patient'}</strong>. Findings will appear here only after a real report is uploaded and processed.
                   </>
                 )}
-              </button>
-            )
-          })}
+              </div>
+            ) : (
+              <ul className="space-y-2 max-h-[300px] overflow-y-auto overscroll-contain pr-1">
+                {matchedFacts.map((fact) => {
+                  const kind = classifyFactContext(fact)
+                  const kindMeta = CONTEXT_RING_STYLE[kind]
+                  return (
+                    <li
+                      key={fact.id}
+                      className="rounded-xl border border-[#DCD5B9] bg-[#F6F2DF]/55 p-3.5 flex items-start justify-between gap-3"
+                    >
+                      <div className="min-w-0 space-y-0.5">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="text-sm font-semibold text-[#11163A]">
+                            {fact.name}
+                            {fact.value ? `: ${fact.value} ${fact.unit || ''}` : ''}
+                            {fact.dosage ? ` · ${fact.dosage}` : ''}
+                          </span>
+                          <span className={`text-[10px] font-bold uppercase tracking-wider ${kindMeta.badgeClass}`}>
+                            {kindMeta.shortBadge}
+                          </span>
+                        </div>
+                        <p className="text-xs text-[#535775]">
+                          {fact.event_date || 'Date unknown'}
+                          {fact.frequency ? ` · ${fact.frequency}` : ''}
+                          {fact.verification_status ? ` · ${fact.verification_status}` : ''}
+                        </p>
+                        {fact.source_text && (
+                          <p className="text-[11px] text-[#535775]/90 italic leading-snug pt-0.5">
+                            “{fact.source_text}”
+                          </p>
+                        )}
+                      </div>
+                      {onOpenDocument && fact.document_id && (
+                        <button
+                          type="button"
+                          data-cursor="View"
+                          onClick={() => onOpenDocument(fact.document_id, fact.source_page || 1)}
+                          className="btn-ios-soft shrink-0 px-3 min-h-[34px] text-[11px]"
+                        >
+                          p.{fact.source_page || 1}
+                          <ExternalLink className="h-3 w-3" />
+                        </button>
+                      )}
+                    </li>
+                  )
+                })}
+              </ul>
+            )}
+          </div>
         </div>
-      </div>
-
-      <div className="flex flex-wrap gap-2 px-4 pb-4">
-        {ANATOMY_ORGANS.map((organ) => {
-          const active = resolvedOrgan === organ.id
-          const tier = hotspotByOrgan[organ.id]?.tier || 'none'
-          return (
-            <button
-              key={organ.id}
-              type="button"
-              aria-pressed={active}
-              onClick={() => selectOrgan(organ.id)}
-              className={`min-h-[44px] rounded-[4px] px-3 py-2 text-xs font-semibold ${
-                active ? 'bg-cobalt text-parchment' : 'bg-parchment text-ink hairline'
-              }`}
-            >
-              {organ.label}
-              {tier !== 'none' ? ` · ${tier}` : ''}
-            </button>
-          )
-        })}
-      </div>
-
-      <div className="border-t border-[rgba(13,22,94,0.16)] px-4 py-3 text-xs text-muted-slate">
-        {resolvedOrgan ? (
-          matched.length ? (
-            <p>
-              {matched.length} matching fact{matched.length === 1 ? '' : 's'} for{' '}
-              {ANATOMY_ORGANS.find((o) => o.id === resolvedOrgan)?.label}.
-            </p>
-          ) : (
-            <p>No documented facts matched this organ in the uploaded record. The brief remains complete below.</p>
-          )
-        ) : (
-          <p>Select Thyroid, Heart, Lungs, Pancreas, or Kidneys to highlight matching documented facts.</p>
-        )}
       </div>
     </section>
   )

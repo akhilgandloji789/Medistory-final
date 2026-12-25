@@ -1,26 +1,30 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { ArrowRight, CheckCircle2, QrCode } from 'lucide-react'
 import { AppShell } from '../../components/layout/AppShell'
 import { PATIENT_NAV } from '../../lib/nav'
 import { useAuth } from '../../context/AuthContext'
+import { useToast } from '../../context/ToastContext'
 import { apiRequest } from '../../lib/api'
 import { ErrorState, LoadingSkeleton } from '../../components/ui/States'
 import { BalanceRing, DaylightWaveBackdrop } from '../../components/ui/DaylightAccents'
+import { AnatomyExplorer } from '../../components/doctor/AnatomyExplorer'
+import { DocumentViewerModal } from '../../components/doctor/DocumentViewerModal'
 import { VoiceCommandBar } from '../../components/voice/VoiceCommandBar'
-import { useClinicalFocus } from '../../context/ClinicalFocusContext'
 
 export function PatientDashboard() {
   const { profile } = useAuth()
+  const navigate = useNavigate()
+  const toast = useToast()
   const [accessRows, setAccessRows] = useState([])
   const [record, setRecord] = useState(null)
   const [insights, setInsights] = useState({ discrepancies: [], missing_items: [] })
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-  const focus = useClinicalFocus()
+  const [viewer, setViewer] = useState(null)
 
-  const loadSummary = async () => {
-    setLoading(true)
+  const loadSummary = async (silent = false) => {
+    if (!silent) setLoading(true)
     setError('')
     try {
       const [accRes, recRes, insRes] = await Promise.all([
@@ -30,11 +34,6 @@ export function PatientDashboard() {
       ])
       setAccessRows(accRes.items || [])
       setRecord(recRes)
-      if (recRes?.patient?.id) {
-        apiRequest(`/api/voice/snapshot/${recRes.patient.id}`)
-          .then((snap) => focus.pinSnapshot(recRes.patient.id, snap))
-          .catch(() => focus.invalidateSnapshot(recRes.patient.id))
-      }
       setInsights({
         discrepancies: insRes.discrepancies || [],
         missing_items: insRes.missing_items || [],
@@ -42,7 +41,7 @@ export function PatientDashboard() {
     } catch (err) {
       setError(err.message)
     } finally {
-      setLoading(false)
+      if (!silent) setLoading(false)
     }
   }
 
@@ -59,6 +58,7 @@ export function PatientDashboard() {
   const verifiedDisc = insights.discrepancies.filter((d) => d.status !== 'open').length
   const totalCheckItems = factsCount + openDisc + verifiedDisc
   const verifiedPct = totalCheckItems > 0 ? ((verifiedFacts + verifiedDisc) / totalCheckItems) * 100 : 100
+  const patientSubject = record?.patient || profile
 
   return (
     <AppShell
@@ -72,12 +72,11 @@ export function PatientDashboard() {
         <ErrorState message={error} onRetry={loadSummary} />
       ) : (
         <div className="space-y-6">
-          {record?.patient?.id && <VoiceCommandBar patientId={record.patient.id} />}
           <div className="grid gap-5 lg:grid-cols-12">
             <div className="lg:col-span-5 daylight-card relative overflow-hidden p-6 flex items-center justify-between gap-4">
               <DaylightWaveBackdrop variant="lavender" />
               <div className="relative z-10 space-y-1.5">
-                <h2 className="font-display text-xl font-semibold text-primary-navy">My Health Story</h2>
+                <h2 className="font-display text-xl font-bold text-primary-navy">My Health Story</h2>
                 <p className="text-xs text-muted-slate">
                   {factsCount} facts · {docsCount} PDFs
                 </p>
@@ -104,7 +103,7 @@ export function PatientDashboard() {
             <div className="lg:col-span-7 daylight-lavender-card relative overflow-hidden p-6 flex flex-col justify-between">
               <DaylightWaveBackdrop variant="lavender" />
               <div className="relative z-10 max-w-md space-y-1.5">
-                <h2 className="font-display text-2xl font-semibold text-primary-navy leading-snug">
+                <h2 className="font-display text-2xl font-bold text-primary-navy leading-snug">
                   You control who sees your medical story
                 </h2>
                 <p className="text-xs text-secondary-navy/85">
@@ -124,7 +123,30 @@ export function PatientDashboard() {
               </div>
             </div>
           </div>
+
+          {record?.patient?.id && <VoiceCommandBar patientId={record.patient.id} />}
+
+          <AnatomyExplorer
+            patient={patientSubject}
+            documents={record?.documents || []}
+            facts={record?.facts || []}
+            discrepancies={insights.discrepancies || []}
+            onRequestUpload={() => navigate('/patient/documents')}
+            onOpenDocument={(documentId, page, bbox, quoteText) =>
+              setViewer({ documentId, page: page || 1, bbox, quoteText })
+            }
+          />
         </div>
+      )}
+
+      {viewer && (
+        <DocumentViewerModal
+          documentId={viewer.documentId}
+          initialPage={viewer.page}
+          bbox={viewer.bbox}
+          quoteText={viewer.quoteText}
+          onClose={() => setViewer(null)}
+        />
       )}
     </AppShell>
   )

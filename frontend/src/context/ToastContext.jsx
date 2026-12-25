@@ -40,7 +40,7 @@ export function ToastProvider({ children }) {
             <div
               key={item.id}
               role="status"
-              className={`flex items-start gap-3 rounded-[6px] border px-4 py-3 bg-parchment-elevated text-sm ${
+              className={`flex items-start gap-3 rounded-2xl border px-4 py-3 shadow-soft bg-white text-sm ${
                 isError
                   ? 'border-alert-red/40 text-ink'
                   : isSuccess
@@ -58,7 +58,7 @@ export function ToastProvider({ children }) {
                 type="button"
                 onClick={() => dismiss(item.id)}
                 aria-label="Dismiss notification"
-                className="text-muted-slate hover:text-ink rounded-[4px] p-0.5"
+                className="text-muted-slate hover:text-ink rounded-lg p-0.5"
               >
                 <X className="h-4 w-4" />
               </button>

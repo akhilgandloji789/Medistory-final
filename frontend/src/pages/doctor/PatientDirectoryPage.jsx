@@ -55,16 +55,17 @@ export function PatientDirectoryPage() {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Filter by name or patient code..."
-              className="w-full rounded-full bg-parchment-elevated pl-10 pr-4 py-2.5 text-sm "
+              className="w-full rounded-full bg-white/90 pl-10 pr-4 py-2.5 text-sm shadow-card"
             />
           </div>
           <button
             type="button"
+            data-cursor="Upload"
             onClick={() => setScannerOpen(true)}
             className="relative z-10 btn-ios-primary w-full sm:w-auto px-5 py-2.5 text-xs sm:text-sm"
           >
             <QrCode className="h-4 w-4" />
-            Scan MedistoryID QR
+            Upload MedistoryID QR
           </button>
         </div>
 

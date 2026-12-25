@@ -109,7 +109,7 @@ export function ChatTab({
     <div className="space-y-4">
       <section className="daylight-lavender-card relative overflow-hidden p-5 space-y-3">
         <DaylightWaveBackdrop variant="lavender" />
-        <div className="relative z-10 flex items-center gap-2 text-xs font-semibold tracking-normal text-secondary-navy">
+        <div className="relative z-10 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-secondary-navy">
           <Sparkles className="h-4 w-4 text-[#1525A8]" />
           Suggested Topics &amp; Questions
         </div>
@@ -120,7 +120,7 @@ export function ChatTab({
               type="button"
               disabled={sending}
               onClick={() => sendQuestion(sq)}
-              className="w-full sm:w-auto rounded-[5px] sm:rounded-full bg-parchment-elevated  px-4 py-2.5 sm:py-2 min-h-[42px] sm:min-h-[36px] text-xs font-medium text-primary-navy  hover:bg-parchment-elevated hover: transition-all text-left"
+              className="w-full sm:w-auto rounded-[18px] sm:rounded-full bg-white/85 backdrop-blur-sm px-4 py-2.5 sm:py-2 min-h-[42px] sm:min-h-[36px] text-xs font-medium text-primary-navy shadow-card hover:bg-white hover:shadow-pill transition-[background-color,box-shadow,transform] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none text-left"
             >
               {sq}
             </button>
@@ -144,18 +144,18 @@ export function ChatTab({
             }
           />
         ) : (
-          <div className="space-y-4 max-h-[540px] overflow-y-auto pr-1">
+          <div className="space-y-4 max-h-[540px] overflow-y-auto overscroll-contain pr-1">
             {messages.map((msg) =>
               msg.sender === 'doctor' ? (
                 <div key={msg.id} className="flex justify-end">
-                  <div className="max-w-xl rounded-[6px] rounded-br-md bg-gradient-to-r from-[#1525A8] to-[#101E8E] px-5 py-3 text-sm text-parchment ">
+                  <div className="max-w-xl rounded-[20px] rounded-br-md bg-[#1525A8] px-5 py-3 text-sm text-[#F6F2DF] shadow-pill">
                     {msg.content?.text}
                   </div>
                 </div>
               ) : (
                 <div
                   key={msg.id}
-                  className="rounded-[6px] bg-parchment-elevated p-5 space-y-3 text-sm hairline"
+                  className="rounded-[22px] rounded-bl-md bg-[#F4F2FE]/90 p-5 space-y-3 text-sm shadow-[0_8px_22px_rgba(92,88,178,0.08)]"
                 >
                   <p className="font-semibold text-primary-navy leading-relaxed">
                     {msg.content?.direct_answer}

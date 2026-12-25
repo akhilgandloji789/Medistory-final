@@ -13,19 +13,19 @@ export function LabTrendChart({ labs = [] }) {
   if (hba1cPoints.length < 2) return null
 
   return (
-    <section className="print-card daylight-card p-5">
-      <h3 className="font-display text-xl text-ink">HbA1c Trend Over Time (%)</h3>
+    <section className="print-card rounded-[22px] border border-[#DCD5B9] bg-[#FFFDF5] p-5 shadow-card">
+      <h3 className="font-display text-sm font-bold text-[#1525A8]">HbA1c Trend Over Time (%)</h3>
       <div className="mt-4 h-52 w-full">
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={hba1cPoints} margin={{ top: 8, right: 16, left: -12, bottom: 0 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="rgba(13,22,94,0.16)" vertical={false} />
-            <XAxis dataKey="date" tick={{ fill: '#3F4470', fontSize: 11, fontFamily: 'JetBrains Mono' }} axisLine={false} tickLine={false} />
-            <YAxis domain={['auto', 'auto']} tick={{ fill: '#3F4470', fontSize: 11, fontFamily: 'JetBrains Mono' }} axisLine={false} tickLine={false} />
+            <CartesianGrid strokeDasharray="3 3" stroke="#E8E3CC" vertical={false} />
+            <XAxis dataKey="date" tick={{ fill: '#535775', fontSize: 11 }} axisLine={false} tickLine={false} />
+            <YAxis domain={['auto', 'auto']} tick={{ fill: '#535775', fontSize: 11 }} axisLine={false} tickLine={false} />
             <Tooltip
               contentStyle={{
-                borderRadius: '4px',
-                border: '1px solid rgba(13,22,94,0.16)',
-                background: '#FBF8EC',
+                borderRadius: '12px',
+                border: '1px solid #DCD5B9',
+                backgroundColor: '#FFFDF5',
                 fontSize: '12px',
               }}
             />
@@ -34,7 +34,7 @@ export function LabTrendChart({ labs = [] }) {
               dataKey="value"
               stroke="#1525A8"
               strokeWidth={2.5}
-              dot={{ r: 4, fill: '#0D165E' }}
+              dot={{ r: 4, fill: '#B91C1C', stroke: '#FFFDF5', strokeWidth: 1.5 }}
             />
           </LineChart>
         </ResponsiveContainer>

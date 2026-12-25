@@ -88,60 +88,60 @@ export function PassportQRPage() {
       ) : (
         <div className="space-y-6">
           {/* Aadhaar-Style Permanent MedistoryID Card */}
-          <section className="relative overflow-hidden rounded-[30px] bg-gradient-to-br from-[#FBF8EC] via-[#EAE7FC] to-[#DCD7FA] p-6 sm:p-8 shadow-[0_18px_46px_-14px_rgba(79,62,232,0.28)]">
-            <DaylightWaveBackdrop variant="lavender" />
+          <section className="relative overflow-hidden rounded-[24px] border border-[#DCD5B9] bg-[#EFEAD5] p-6 sm:p-8 shadow-soft">
+            <DaylightWaveBackdrop variant="cream" />
             <div className="relative z-10 grid gap-6 lg:grid-cols-12 items-center">
               <div className="lg:col-span-7 space-y-5">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <MedistoryLogo size="sm" />
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#1525A8] px-3.5 py-1 text-[11px] font-semibold tracking-normal text-parchment shadow-sm">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#1525A8] px-3.5 py-1 text-[11px] font-bold uppercase tracking-wider text-[#F6F2DF]">
                     <ShieldCheck className="h-3.5 w-3.5" />
                     Verified · Single Permanent ID
                   </span>
                 </div>
 
                 <div>
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#1525A8]">
+                  <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#535775]">
                     Medistory Digital Health Identity
                   </p>
-                  <h2 className="mt-1 font-display text-2xl sm:text-3xl font-extrabold text-primary-navy">
+                  <h2 className="mt-1 font-display text-2xl sm:text-3xl font-extrabold text-[#1525A8]">
                     {card?.full_name || 'Patient'}
                   </h2>
                 </div>
 
-                <div className="rounded-[6px] bg-parchment-elevated  px-5 py-4 flex flex-wrap items-center justify-between gap-4 shadow-[0_8px_24px_rgba(79,62,232,0.08)]">
+                <div className="rounded-[18px] border border-[#DCD5B9] bg-[#FFFDF5] px-5 py-4 flex flex-wrap items-center justify-between gap-4">
                   <div>
-                    <p className="text-[11px] font-semibold tracking-normal text-muted-slate">
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-slate">
                       MedistoryID Number
                     </p>
-                    <p className="font-mono text-xl sm:text-2xl font-semibold tracking-widest text-[#3C2FCF] mt-0.5">
+                    <p className="font-mono text-xl sm:text-2xl font-bold tracking-widest text-[#1525A8] mt-0.5">
                       {card?.medistory_number || card?.patient_code}
                     </p>
                   </div>
                   <div className="text-right">
-                    <p className="text-[11px] font-semibold tracking-normal text-muted-slate">
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-slate">
                       Patient Code
                     </p>
-                    <p className="font-mono text-sm font-semibold text-primary-navy mt-0.5">
+                    <p className="font-mono text-sm font-bold text-primary-navy mt-0.5">
                       {card?.patient_code}
                     </p>
                   </div>
                 </div>
 
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-                  <div className="rounded-[6px] bg-parchment-elevated p-3">
+                  <div className="rounded-2xl bg-white/75 p-3">
                     <p className="text-muted-slate">DOB</p>
                     <p className="font-semibold text-primary-navy mt-0.5">{card?.date_of_birth || 'Not set'}</p>
                   </div>
-                  <div className="rounded-[6px] bg-parchment-elevated p-3">
+                  <div className="rounded-2xl bg-white/75 p-3">
                     <p className="text-muted-slate">Sex</p>
                     <p className="font-semibold text-primary-navy mt-0.5">{card?.sex || 'Not set'}</p>
                   </div>
-                  <div className="rounded-[6px] bg-parchment-elevated p-3">
+                  <div className="rounded-2xl bg-white/75 p-3">
                     <p className="text-muted-slate">Blood Group</p>
                     <p className="font-semibold text-primary-navy mt-0.5">{card?.blood_group || 'Not set'}</p>
                   </div>
-                  <div className="rounded-[6px] bg-parchment-elevated p-3">
+                  <div className="rounded-2xl bg-white/75 p-3">
                     <p className="text-muted-slate">Emergency</p>
                     <p className="font-semibold text-primary-navy mt-0.5 truncate">
                       {card?.emergency_contact?.phone || 'Not set'}
@@ -157,8 +157,8 @@ export function PassportQRPage() {
 
               {/* Right Column: Single Permanent Authenticated QR */}
               <div className="lg:col-span-5 flex flex-col items-center text-center">
-                <div className="rounded-[6px] bg-parchment-elevated p-5 shadow-[0_18px_40px_rgba(79,62,232,0.2)] space-y-3">
-                  <div ref={qrContainerRef} className="rounded-[6px] bg-parchment-elevated p-2">
+                <div className="rounded-[26px] bg-white p-5 shadow-[0_18px_40px_rgba(79,62,232,0.2)] space-y-3">
+                  <div ref={qrContainerRef} className="rounded-2xl bg-white p-2">
                     {medistoryUrl ? (
                       <QRCodeSVG
                         value={medistoryUrl}
@@ -169,7 +169,7 @@ export function PassportQRPage() {
                       />
                     ) : null}
                   </div>
-                  <div className="flex items-center justify-center gap-1.5 text-xs font-semibold text-[#1525A8]">
+                  <div className="flex items-center justify-center gap-1.5 text-xs font-bold text-[#1525A8]">
                     <QrCode className="h-3.5 w-3.5" />
                     <span>Permanent Authenticated QR</span>
                   </div>
@@ -212,7 +212,7 @@ export function PassportQRPage() {
           <div className="grid gap-6 lg:grid-cols-12">
             <section className="lg:col-span-7 daylight-card p-6 space-y-4">
               <div className="flex items-center justify-between">
-                <h3 className="font-display text-base font-semibold text-primary-navy flex items-center gap-2">
+                <h3 className="font-display text-base font-bold text-primary-navy flex items-center gap-2">
                   <HeartPulse className="h-4 w-4 text-[#1525A8]" />
                   Clinical Card Summary
                 </h3>
@@ -220,7 +220,7 @@ export function PassportQRPage() {
               </div>
 
               <div className="grid gap-3 sm:grid-cols-2 text-xs">
-                <div className="rounded-[5px] bg-alert-red/10 p-4">
+                <div className="rounded-[18px] bg-alert-red/10 p-4">
                   <p className="font-semibold text-alert-red mb-1.5">Allergies</p>
                   {card?.allergies?.length ? (
                     <ul className="space-y-1">
@@ -235,13 +235,13 @@ export function PassportQRPage() {
                   )}
                 </div>
 
-                <div className="rounded-[5px] bg-[#F4F3FC] p-4">
+                <div className="rounded-[18px] bg-[#F4F3FC] p-4">
                   <p className="font-semibold text-primary-navy mb-1.5">Emergency Contact</p>
                   <p className="text-ink font-semibold">{card?.emergency_contact?.name || 'Not set'}</p>
                   <p className="text-muted-slate">{card?.emergency_contact?.phone || '—'}</p>
                 </div>
 
-                <div className="rounded-[5px] bg-[#F4F3FC] p-4">
+                <div className="rounded-[18px] bg-[#F4F3FC] p-4">
                   <p className="font-semibold text-primary-navy mb-1.5">Documented Conditions</p>
                   <ul className="space-y-1 text-ink">
                     {(card?.documented_conditions || []).map((c, i) => (
@@ -251,7 +251,7 @@ export function PassportQRPage() {
                   </ul>
                 </div>
 
-                <div className="rounded-[5px] bg-[#F4F3FC] p-4">
+                <div className="rounded-[18px] bg-[#F4F3FC] p-4">
                   <p className="font-semibold text-primary-navy mb-1.5">Latest Medications</p>
                   <ul className="space-y-1 text-ink">
                     {(card?.latest_documented_medications || []).map((m, i) => (
@@ -268,7 +268,7 @@ export function PassportQRPage() {
             </section>
 
             <section className="lg:col-span-5 daylight-card p-6 space-y-4">
-              <div className="flex items-center gap-2 text-primary-navy font-display font-semibold text-base">
+              <div className="flex items-center gap-2 text-primary-navy font-display font-bold text-base">
                 <Stethoscope className="h-4 w-4 text-[#1525A8]" />
                 Doctors Linked to Your MedistoryID
               </div>
@@ -277,7 +277,7 @@ export function PassportQRPage() {
               </p>
 
               {linkedDoctors.length === 0 ? (
-                <p className="rounded-[5px] bg-[#F4F3FC] p-4 text-xs text-muted-slate">
+                <p className="rounded-[18px] bg-[#F4F3FC] p-4 text-xs text-muted-slate">
                   No doctors linked yet. Have your doctor scan your MedistoryID QR during your visit.
                 </p>
               ) : (
@@ -285,7 +285,7 @@ export function PassportQRPage() {
                   {linkedDoctors.map((row) => (
                     <li
                       key={row.id}
-                      className="flex items-center justify-between gap-3 rounded-[5px] bg-[#F4F3FC] px-4 py-3"
+                      className="flex items-center justify-between gap-3 rounded-[18px] bg-[#F4F3FC] px-4 py-3"
                     >
                       <div className="min-w-0">
                         <p className="font-semibold text-primary-navy truncate">

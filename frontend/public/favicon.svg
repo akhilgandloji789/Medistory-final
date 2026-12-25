@@ -1,22 +1,22 @@
 <svg viewBox="0 0 68 72" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <rect width="68" height="72" fill="#1525A8"/>
   <path
     d="M21 8H42L56 22V55C56 59.9706 51.9706 64 47 64H21C16.0294 64 12 59.9706 12 55V17C12 12.0294 16.0294 8 21 8Z"
-    fill="#F6F2DF"
-    stroke="#F6F2DF"
+    fill="#FFFFFF"
+    stroke="#182343"
     stroke-width="4.2"
     stroke-linejoin="round"
   />
   <path
     d="M42 8V18C42 20.2091 43.7909 22 46 22H56L42 8Z"
-    fill="#ECE6CC"
-    stroke="#0D165E"
+    fill="#B5B0EC"
+    stroke="#182343"
     stroke-width="3.2"
     stroke-linejoin="round"
   />
-  <path d="M26 17V31M19 24H33" stroke="#1525A8" stroke-width="5.2" stroke-linecap="round" />
-  <line x1="23" y1="53" x2="45" y2="53" stroke="#0D165E" stroke-width="2.4" />
-  <circle cx="23" cy="53" r="3.4" fill="#0F6B52" />
-  <circle cx="34" cy="53" r="3.4" fill="#1525A8" />
-  <circle cx="45" cy="53" r="3.4" fill="#FDE68A" />
+  <path d="M26 17V31M19 24H33" stroke="#182343" stroke-width="5.2" stroke-linecap="round" />
+  <path d="M11 33C2 46 14 52 57 29C27 48 11 45 11 33Z" fill="#A6C4B0" />
+  <line x1="23" y1="53" x2="45" y2="53" stroke="#182343" stroke-width="2.4" />
+  <circle cx="23" cy="53" r="3.4" fill="#63977A" />
+  <circle cx="34" cy="53" r="3.4" fill="#8E8AD8" />
+  <circle cx="45" cy="53" r="3.4" fill="#F8DF86" />
 </svg>

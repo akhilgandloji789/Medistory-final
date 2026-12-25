@@ -90,7 +90,7 @@ export function AdminAccessPage() {
       ) : (
         <div className="grid gap-6 lg:grid-cols-12">
           <section className="lg:col-span-4 daylight-card p-6 h-fit">
-            <h2 className="font-display text-base font-semibold text-primary-navy">Assign Clinician</h2>
+            <h2 className="font-display text-base font-bold text-primary-navy">Assign Clinician</h2>
             <form onSubmit={handleAssign} className="mt-4 space-y-4">
               <div>
                 <label htmlFor="assign-doc" className="block text-xs font-medium text-ink mb-1">

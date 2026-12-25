@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
 import { AnatomyExplorer } from '../components/doctor/AnatomyExplorer'
-import { AnatomyUnlockPrompt } from '../components/doctor/AnatomyUnlockPrompt'
 import { ReportCaptureBar } from '../components/upload/ReportCaptureBar'
 import { VoiceCommandBar } from '../components/voice/VoiceCommandBar'
 import { TwentySecondBrief } from '../components/doctor/TwentySecondBrief'
@@ -180,13 +179,12 @@ export function DemoWorkspacePage() {
         />
 
         <div className="grid gap-5 lg:grid-cols-[minmax(18rem,22rem)_minmax(0,1fr)]">
-          {processed ? (
-            <AnatomyExplorer facts={FACTS} hotspots={hotspots} title="Anatomy explorer" sex="Male" />
-          ) : (
-            <AnatomyUnlockPrompt
-              onUpload={() => document.getElementById('demo-unlock-upload')?.scrollIntoView({ behavior: 'smooth' })}
-            />
-          )}
+          <AnatomyExplorer
+            patient={{ full_name: 'Demo Patient', sex: 'Male' }}
+            documents={documents}
+            facts={processed ? FACTS : []}
+            onRequestUpload={() => document.getElementById('demo-unlock-upload')?.scrollIntoView({ behavior: 'smooth' })}
+          />
           <section className="space-y-3">
             <div className="daylight-card p-5">
               <h2 className="font-display text-2xl">Prescription cards</h2>

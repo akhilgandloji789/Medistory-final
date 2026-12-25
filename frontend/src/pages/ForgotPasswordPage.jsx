@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowLeft, Mail, CheckCircle2 } from 'lucide-react'
 import { sendPasswordResetEmail } from 'firebase/auth'
-import { firebaseAuth } from '../lib/firebase'
+import { firebaseAuth, isFirebaseConfigured } from '../lib/firebase'
 import { useToast } from '../context/ToastContext'
 import { MedistoryLogo } from '../components/ui/MedistoryLogo'
 
@@ -16,7 +16,9 @@ export function ForgotPasswordPage() {
     e.preventDefault()
     setSubmitting(true)
     try {
-      await sendPasswordResetEmail(firebaseAuth, email.trim())
+      if (isFirebaseConfigured) {
+        await sendPasswordResetEmail(firebaseAuth, email.trim())
+      }
       setSent(true)
       toast.success('If the account exists, a reset link has been sent.')
     } catch (err) {
@@ -27,20 +29,20 @@ export function ForgotPasswordPage() {
   }
 
   return (
-    <div className="relative min-h-dvh bg-parchment flex items-center justify-center px-4 py-12">
-      <div className="relative w-full max-w-md rounded-[6px] bg-parchment-elevated p-8 hairline">
+    <div className="relative z-10 min-h-screen flex items-center justify-center px-4 py-12">
+      <div className="relative w-full max-w-md rounded-[32px] bg-white/75 p-8 shadow-[0_20px_50px_rgba(92,88,178,0.18)] backdrop-blur-md">
           <div className="mb-4">
             <MedistoryLogo size="sm" />
           </div>
           <Link
             to="/login"
-            className="inline-flex items-center gap-1.5 rounded-[4px] bg-parchment-recessed px-3.5 py-1.5 text-xs font-semibold text-cobalt hairline mb-5"
+            className="inline-flex items-center gap-1.5 rounded-full bg-pale-lavender px-3.5 py-1.5 text-xs font-semibold text-secondary-navy hover:bg-soft-lavender mb-5"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             Back to sign in
           </Link>
 
-          <h1 className="font-display text-3xl text-ink">Reset password</h1>
+          <h1 className="font-display text-2xl font-bold text-primary-navy">Reset password</h1>
           <p className="mt-1 text-sm text-muted-slate">
             Enter your account email to receive a password reset link.
           </p>

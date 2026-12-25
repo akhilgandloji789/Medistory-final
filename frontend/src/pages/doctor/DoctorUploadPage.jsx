@@ -18,11 +18,9 @@ import { apiRequest } from '../../lib/api'
 import { useToast } from '../../context/ToastContext'
 import { EmptyState, ErrorState, LoadingSkeleton } from '../../components/ui/States'
 import { DaylightWaveBackdrop } from '../../components/ui/DaylightAccents'
+import { VoiceCommandBar } from '../../components/voice/VoiceCommandBar'
 import { DocumentViewerModal } from '../../components/doctor/DocumentViewerModal'
 import { DoctorClinicalSuite } from '../../components/doctor/DoctorClinicalSuite'
-import { VoiceCommandBar } from '../../components/voice/VoiceCommandBar'
-import { ReportCaptureBar } from '../../components/upload/ReportCaptureBar'
-import { useClinicalFocus } from '../../context/ClinicalFocusContext'
 
 const PAGE_META = {
   upload: {
@@ -31,7 +29,7 @@ const PAGE_META = {
   },
   timeline: {
     title: 'Patient Health History',
-    subtitle: 'Chronological timeline with exact dates, alerts, and click-to-verify sources',
+    subtitle: 'Chronological lavender timeline scrubber with exact dates, alerts & click-to-verify sources',
   },
   chat: {
     title: 'Ask Medistory AI (Doctor)',
@@ -68,7 +66,6 @@ export function DoctorUploadPage({ initialTab = 'timeline', pageKey = 'upload' }
 
   const fileInputRef = useRef(null)
   const toast = useToast()
-  const focus = useClinicalFocus()
 
   useEffect(() => {
     setActiveTab(initialTab)
@@ -107,9 +104,6 @@ export function DoctorUploadPage({ initialTab = 'timeline', pageKey = 'upload' }
       ])
       setDocs(docRes.items || [])
       setOverview(ovRes)
-      apiRequest(`/api/voice/snapshot/${pid}`)
-        .then((snap) => focus.pinSnapshot(pid, snap))
-        .catch(() => focus.invalidateSnapshot(pid))
     } catch (err) {
       toast.error(err.message)
     } finally {
@@ -153,9 +147,7 @@ export function DoctorUploadPage({ initialTab = 'timeline', pageKey = 'upload' }
     setUploadQueue((prev) => prev.map((q) => (q.id === id ? { ...q, ...patch } : q)))
   }
 
-  const handleFileQueue = async (incoming) => {
-    const files = Array.isArray(incoming) ? incoming : Array.from(incoming?.target?.files || [])
-    if (incoming?.target) incoming.target.value = ''
+  const processFileList = async (files) => {
     if (!files.length || !selectedPatientId) return
 
     const initial = files.map((file, idx) => ({
@@ -169,7 +161,7 @@ export function DoctorUploadPage({ initialTab = 'timeline', pageKey = 'upload' }
     setUploading(true)
 
     for (const item of initial) {
-      updateQueueRow(item.id, { status: 'uploading', message: 'Uploading to Supabase Storage...' })
+      updateQueueRow(item.id, { status: 'uploading', message: 'Uploading record...' })
       try {
         const formData = new FormData()
         formData.append('file', item.file)
@@ -179,7 +171,7 @@ export function DoctorUploadPage({ initialTab = 'timeline', pageKey = 'upload' }
           isFormData: true,
         })
         const docId = uploaded.document.id
-        updateQueueRow(item.id, { status: 'extracting', message: 'Extracting clinical facts with Gemini...' })
+        updateQueueRow(item.id, { status: 'extracting', message: 'Extracting clinical facts...' })
 
         const procRes = await apiRequest(`/documents/${docId}/process`, { method: 'POST' })
         if (procRes.document?.processing_status === 'failed') {
@@ -203,6 +195,12 @@ export function DoctorUploadPage({ initialTab = 'timeline', pageKey = 'upload' }
     setUploading(false)
     await loadPatientDocs(selectedPatientId)
     setRefreshToken((t) => t + 1)
+  }
+
+  const handleFileQueue = async (e) => {
+    const files = Array.from(e.target.files || [])
+    e.target.value = ''
+    await processFileList(files)
   }
 
   const retryProcess = async (docId, confirmIdentity = false) => {
@@ -236,7 +234,7 @@ export function DoctorUploadPage({ initialTab = 'timeline', pageKey = 'upload' }
 
           <div className="relative z-10 flex flex-wrap items-center justify-between gap-4">
             <div className="max-w-xl space-y-1">
-              <h2 className="font-display text-xl font-semibold text-primary-navy">
+              <h2 className="font-display text-xl font-bold text-primary-navy">
                 Patient Record &amp; Medical PDF Upload
               </h2>
               <p className="text-xs text-secondary-navy/90">
@@ -258,9 +256,9 @@ export function DoctorUploadPage({ initialTab = 'timeline', pageKey = 'upload' }
           {showNewPatient && (
             <form
               onSubmit={handleCreateWalkin}
-              className="relative z-10 rounded-[6px] bg-parchment-elevated  p-5  space-y-3"
+              className="relative z-10 rounded-[22px] bg-white/85 backdrop-blur-md p-5 shadow-card space-y-3"
             >
-              <p className="text-xs font-semibold tracking-normal text-secondary-navy">
+              <p className="text-xs font-bold uppercase tracking-wider text-secondary-navy">
                 Register Patient Record for File Upload
               </p>
               <div className="grid gap-3 sm:grid-cols-4">
@@ -315,13 +313,13 @@ export function DoctorUploadPage({ initialTab = 'timeline', pageKey = 'upload' }
                 Active Patient Record
               </label>
               {loadingPatients ? (
-                <div className="h-10 rounded-ios bg-parchment-elevated/70 animate-pulse" />
+                <div className="h-10 rounded-ios bg-white/70 animate-pulse" />
               ) : (
                 <select
                   id="doc-upload-patient-select"
                   value={selectedPatientId}
                   onChange={(e) => setSelectedPatientId(e.target.value)}
-                  className="input-ios bg-parchment-elevated py-2 min-h-[42px]"
+                  className="input-ios bg-white/90 py-2 min-h-[42px]"
                 >
                   {patients.length === 0 && <option value="">No patients yet — create a walk-in patient above</option>}
                   {patients.map((p) => (
@@ -342,18 +340,32 @@ export function DoctorUploadPage({ initialTab = 'timeline', pageKey = 'upload' }
                 onChange={handleFileQueue}
                 disabled={uploading || !selectedPatientId}
                 className="sr-only"
+                id="doctor-pdf-upload"
               />
-              <ReportCaptureBar
-                disabled={uploading || !selectedPatientId}
-                uploading={uploading}
-                onFiles={handleFileQueue}
-                uploadLabel="Upload PDF or photo"
-              />
+              <label
+                htmlFor="doctor-pdf-upload"
+                data-cursor="Upload"
+                className={`btn-ios-primary w-full sm:w-auto min-h-[42px] px-4 cursor-pointer ${
+                  uploading || !selectedPatientId ? 'opacity-55 pointer-events-none' : ''
+                }`}
+              >
+                <Upload className="h-4 w-4 shrink-0" />
+                {uploading ? (
+                  <span>Extracting...</span>
+                ) : (
+                  <>
+                    <span className="sm:hidden">Upload PDF</span>
+                    <span className="hidden sm:inline">Upload PDF / File</span>
+                  </>
+                )}
+              </label>
+
 
               {selectedPatient && (
                 <Link
                   to={`/doctor/patients/${selectedPatient.id}`}
-                  className="btn-ios-secondary w-full sm:w-auto px-3 sm:px-4 py-2.5 text-xs sm:text-sm"
+                  data-cursor="View"
+                  className="btn-ios-secondary col-span-2 sm:col-span-1 w-full sm:w-auto min-h-[42px] px-4 text-xs sm:text-sm"
                 >
                   <span className="sm:hidden">Full Chart</span>
                   <span className="hidden sm:inline">Full Chart View</span>
@@ -368,7 +380,7 @@ export function DoctorUploadPage({ initialTab = 'timeline', pageKey = 'upload' }
               {uploadQueue.map((q) => (
                 <div
                   key={q.id}
-                  className="flex items-center justify-between rounded-ios bg-parchment-elevated px-4 py-2.5 text-xs "
+                  className="flex items-center justify-between rounded-ios bg-white/90 px-4 py-2.5 text-xs shadow-card"
                 >
                   <span className="font-medium text-primary-navy truncate pr-3">{q.name}</span>
                   <span className="inline-flex items-center gap-1.5 shrink-0 font-semibold">
@@ -399,26 +411,26 @@ export function DoctorUploadPage({ initialTab = 'timeline', pageKey = 'upload' }
             {overview && (
               <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 <div className="daylight-card p-5">
-                  <p className="text-xs tracking-normal text-muted-slate">Uploaded PDFs</p>
-                  <p className="mt-1 font-display text-2xl font-semibold text-primary-navy">
+                  <p className="text-xs uppercase tracking-wider text-muted-slate">Uploaded PDFs</p>
+                  <p className="mt-1 font-display text-2xl font-bold text-primary-navy">
                     {overview.counts?.documents ?? 0}
                   </p>
                 </div>
                 <div className="daylight-card p-5">
-                  <p className="text-xs tracking-normal text-muted-slate">Extracted Clinical Facts</p>
-                  <p className="mt-1 font-display text-2xl font-semibold text-primary-navy">
+                  <p className="text-xs uppercase tracking-wider text-muted-slate">Extracted Clinical Facts</p>
+                  <p className="mt-1 font-display text-2xl font-bold text-primary-navy">
                     {overview.counts?.facts ?? 0}
                   </p>
                 </div>
                 <div className="daylight-card p-5">
-                  <p className="text-xs tracking-normal text-muted-slate">Discrepancy Alerts</p>
-                  <p className="mt-1 font-display text-2xl font-semibold text-alert-red">
+                  <p className="text-xs uppercase tracking-wider text-muted-slate">Discrepancy Alerts</p>
+                  <p className="mt-1 font-display text-2xl font-bold text-alert-red">
                     {overview.counts?.open_discrepancies ?? 0}
                   </p>
                 </div>
                 <div className="daylight-card p-5">
-                  <p className="text-xs tracking-normal text-muted-slate">Missing History</p>
-                  <p className="mt-1 font-display text-2xl font-semibold text-primary-navy">
+                  <p className="text-xs uppercase tracking-wider text-muted-slate">Missing History</p>
+                  <p className="mt-1 font-display text-2xl font-bold text-primary-navy">
                     {overview.counts?.open_missing ?? 0}
                   </p>
                 </div>
@@ -426,14 +438,14 @@ export function DoctorUploadPage({ initialTab = 'timeline', pageKey = 'upload' }
             )}
 
             {/* Complete Patient Feature Suite for Doctor (History, Chatbot, Alerts, Brief, Compare, Missing) */}
-            {selectedPatientId && <VoiceCommandBar patientId={selectedPatientId} />}
-
             <DoctorClinicalSuite
               patientId={selectedPatientId}
               overview={overview}
+              documents={docs}
               refreshToken={refreshToken}
               activeTab={activeTab}
               onTabChange={setActiveTab}
+              onRequestUpload={() => fileInputRef.current?.click()}
               onRefreshOverview={async () => {
                 try {
                   const ovRes = await apiRequest(`/patients/${selectedPatientId}/overview`)
@@ -450,7 +462,7 @@ export function DoctorUploadPage({ initialTab = 'timeline', pageKey = 'upload' }
             {/* Uploaded Documents List (matching Patient's MyDocumentsPage) */}
             <section className="space-y-3">
               <div className="flex items-center justify-between px-1">
-                <h3 className="font-display text-base font-semibold text-primary-navy">
+                <h3 className="font-display text-base font-bold text-primary-navy">
                   Uploaded Patient Reports ({docs.length})
                 </h3>
               </div>
@@ -539,6 +551,8 @@ export function DoctorUploadPage({ initialTab = 'timeline', pageKey = 'upload' }
         )}
       </div>
 
+      {selectedPatientId && <VoiceCommandBar patientId={selectedPatientId} />}
+
       {viewer && (
         <DocumentViewerModal
           documentId={viewer.documentId}
@@ -548,6 +562,7 @@ export function DoctorUploadPage({ initialTab = 'timeline', pageKey = 'upload' }
           onClose={() => setViewer(null)}
         />
       )}
+
     </AppShell>
   )
 }
