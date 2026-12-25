@@ -40,6 +40,8 @@ export function VoiceCommandModal({
   transcript,
   speechSupported,
   speechError,
+  micBlockedInFrame = false,
+  standaloneMicUrl = '',
   onStartListening,
   onStopListening,
   replyText,
@@ -303,6 +305,17 @@ export function VoiceCommandModal({
                 >
                   {speechError ||
                     'Browser speech recognition is unavailable in this browser. You can still type commands or tap the demo chips above.'}
+                  {micBlockedInFrame && standaloneMicUrl && (
+                    <a
+                      href={standaloneMicUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      data-testid="voice-open-standalone-link"
+                      className="mt-2 inline-flex items-center gap-1.5 font-semibold text-[#1525A8] underline underline-offset-2"
+                    >
+                      Open Medistory in its own tab
+                    </a>
+                  )}
                 </div>
               )}
 
