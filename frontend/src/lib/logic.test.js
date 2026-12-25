@@ -40,6 +40,8 @@ import {
   buildSearchSummary,
   parseVoiceIntent,
   pickPreferredFemaleVoice,
+  formatCitedPipelineReply,
+  resolveVoicePatientId,
 } from './voiceCommands.js'
 
 test('detectAnatomyGender prioritizes explicit sex from record', () => {
@@ -292,9 +294,24 @@ test('voiceCommands parses local navigation routes, picks female voices, and rep
   assert.equal(parseVoiceIntent('open timeline', { role: 'patient' }).to, '/patient/history')
   assert.equal(parseVoiceIntent('open anatomy', { role: 'doctor', pathname: '/doctor' }).type, 'anatomy')
   assert.equal(parseVoiceIntent('go back').type, 'back')
+  assert.equal(parseVoiceIntent('back').type, 'back')
+  assert.equal(parseVoiceIntent('back pain').type, 'search')
+  assert.equal(parseVoiceIntent('back pain').query, 'back pain')
+  assert.equal(parseVoiceIntent('lower back pain').type, 'search')
   assert.equal(parseVoiceIntent('scroll down').direction, 'down')
   assert.equal(parseVoiceIntent('scroll up').direction, 'up')
   assert.equal(parseVoiceIntent('thyroid').type, 'search')
+  assert.equal(
+    resolveVoicePatientId({ pathname: '/doctor/patients/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa' }),
+    'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'
+  )
+  assert.equal(resolveVoicePatientId({ pathname: '/' }), null)
+  assert.match(
+    formatCitedPipelineReply('Metformin is documented.', [
+      { fact_id: '10000000-0000-0000-0000-000000000002', name: 'Metformin', document_date: '2023-05-10' },
+    ]),
+    /id 10000000-0000-0000-0000-000000000002/
+  )
 
   const femaleVoice = pickPreferredFemaleVoice(
     [

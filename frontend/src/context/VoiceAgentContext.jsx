@@ -2,12 +2,20 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { useLocation, useNavigate } from 'react-router-dom'
 import { Mic } from 'lucide-react'
 import { useAuth } from './AuthContext'
+import { useClinicalFocus } from './ClinicalFocusContext'
 import { VoiceCommandModal } from '../components/voice/VoiceCommandModal'
+import { apiAudioRequest, apiRequest, apiStreamRequest } from '../lib/api'
+import { localSearchSnapshot } from '../lib/localVoiceSearch'
+import { ensureMicrophoneAccess, MIC_PERMISSION_DENIED_MESSAGE } from '../lib/micPermission'
+import { useVoicePipeline } from '@voice-pipeline/useVoicePipeline.js'
 import {
-  buildSearchSummary,
+  formatCitedPipelineReply,
+  isStoredPatientId,
+  NO_PATIENT_OPEN_MESSAGE,
   parseVoiceIntent,
   pickPreferredFemaleVoice,
-  searchVisiblePage,
+  pipelineMatchesFromSearch,
+  resolveVoicePatientId,
 } from '../lib/voiceCommands'
 
 const VoiceAgentContext = createContext(null)
@@ -30,7 +38,6 @@ function prefersReducedMotionNow() {
 function highlightElementBriefly(el) {
   if (!el) return
   el.classList.remove('voice-search-hit')
-  // Force reflow so repeat jumps re-trigger the crisp highlight outline
   void el.offsetWidth
   el.classList.add('voice-search-hit')
   window.setTimeout(() => {
@@ -56,6 +63,7 @@ export function VoiceAgentProvider({ children }) {
   const navigate = useNavigate()
   const location = useLocation()
   const { profile } = useAuth()
+  const focus = useClinicalFocus()
 
   const [open, setOpen] = useState(false)
   const [language, setLanguage] = useState('en-IN')
@@ -68,14 +76,34 @@ export function VoiceAgentProvider({ children }) {
   const [ttsState, setTtsState] = useState('idle') // 'idle' | 'speaking' | 'paused'
   const [ttsVoiceName, setTtsVoiceName] = useState('')
   const [voices, setVoices] = useState([])
+  const [selfPatientId, setSelfPatientId] = useState(null)
 
   const recognitionRef = useRef(null)
   const latestTranscriptRef = useRef('')
   const thinkingTimerRef = useRef(0)
+  const holdActiveRef = useRef(false)
+  const permissionWaitRef = useRef(false)
+  const usedPipelinePlaybackRef = useRef(false)
   const speechSupported = useMemo(() => Boolean(getSpeechRecognitionCtor()), [])
   const ttsSupported = useMemo(() => Boolean(getSpeechSynthesis()), [])
 
-  // Load available browser SpeechSynthesis voices
+  const patientId = resolveVoicePatientId({
+    pathname: location.pathname,
+    openPatientId: focus.openPatientId,
+    selfPatientId,
+  })
+
+  const pipeline = useVoicePipeline({
+    patientId: isStoredPatientId(patientId) ? patientId : null,
+    language,
+    dataVersion: focus.getPinnedSnapshot?.(patientId)?.data_version || focus.snapshot?.data_version || null,
+    apiRequest,
+    apiAudioRequest,
+    apiStreamRequest,
+  })
+  const pipelineRef = useRef(pipeline)
+  pipelineRef.current = pipeline
+
   useEffect(() => {
     const synth = getSpeechSynthesis()
     if (!synth) return undefined
@@ -90,7 +118,26 @@ export function VoiceAgentProvider({ children }) {
     }
   }, [])
 
+  useEffect(() => {
+    let cancelled = false
+    if (profile?.role !== 'patient') {
+      setSelfPatientId(null)
+      return undefined
+    }
+    apiRequest('/me/record')
+      .then((record) => {
+        if (!cancelled) setSelfPatientId(record?.patient?.id || null)
+      })
+      .catch(() => {
+        if (!cancelled) setSelfPatientId(null)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [profile?.role])
+
   const stopSpeech = useCallback(() => {
+    pipelineRef.current.bargeIn()
     const synth = getSpeechSynthesis()
     if (synth) {
       try {
@@ -99,6 +146,7 @@ export function VoiceAgentProvider({ children }) {
         // ignore cancel error
       }
     }
+    usedPipelinePlaybackRef.current = false
     setTtsState('idle')
   }, [])
 
@@ -107,6 +155,7 @@ export function VoiceAgentProvider({ children }) {
       const synth = getSpeechSynthesis()
       if (!synth || !text) return
       try {
+        pipelineRef.current.bargeIn()
         synth.cancel()
         const utterance = new window.SpeechSynthesisUtterance(text)
         utterance.lang = language
@@ -124,6 +173,7 @@ export function VoiceAgentProvider({ children }) {
         utterance.onresume = () => setTtsState('speaking')
         utterance.onend = () => setTtsState('idle')
         utterance.onerror = () => setTtsState('idle')
+        usedPipelinePlaybackRef.current = false
         setTtsState('speaking')
         synth.speak(utterance)
       } catch {
@@ -133,7 +183,25 @@ export function VoiceAgentProvider({ children }) {
     [language, voices]
   )
 
+  const speakPipelineText = useCallback(
+    async (text) => {
+      const spoken = String(text || '').trim()
+      if (!spoken) return
+      usedPipelinePlaybackRef.current = true
+      setTtsVoiceName('Pipeline TTS')
+      setTtsState('speaking')
+      try {
+        await pipelineRef.current.speak(spoken)
+      } finally {
+        if (pipelineRef.current.playback !== 'paused') setTtsState('idle')
+      }
+    },
+    []
+  )
+
   const stopListeningOnly = useCallback(() => {
+    holdActiveRef.current = false
+    if (permissionWaitRef.current) return
     if (recognitionRef.current) {
       try {
         recognitionRef.current.stop()
@@ -161,18 +229,117 @@ export function VoiceAgentProvider({ children }) {
     else openVoicePanel()
   }, [open, closeVoicePanel, openVoicePanel])
 
-  const jumpToMatch = useCallback((match) => {
-    const el = match?.element
-    if (!el) return
-    setOpen(false)
-    window.setTimeout(() => {
-      el.scrollIntoView({
-        behavior: prefersReducedMotionNow() ? 'auto' : 'smooth',
-        block: 'center',
-      })
-      highlightElementBriefly(el)
-    }, 80)
-  }, [])
+  const jumpToMatch = useCallback(
+    (match) => {
+      if (match?.factId) {
+        focus.focusFacts([match.factId])
+      }
+      const el = match?.element
+      if (!el) {
+        setOpen(false)
+        return
+      }
+      setOpen(false)
+      window.setTimeout(() => {
+        el.scrollIntoView({
+          behavior: prefersReducedMotionNow() ? 'auto' : 'smooth',
+          block: 'center',
+        })
+        highlightElementBriefly(el)
+      }, 80)
+    },
+    [focus]
+  )
+
+  const finishClinicalReply = useCallback(
+    async (spoken, nextMatches = []) => {
+      setMatches(nextMatches)
+      setReplyText(spoken)
+      setStatus('result')
+      await speakPipelineText(spoken)
+    },
+    [speakPipelineText]
+  )
+
+  const runClinicalQuery = useCallback(
+    async (rawQuery) => {
+      const clinicalQuery = String(rawQuery || '').trim()
+      if (!patientId) {
+        await finishClinicalReply(NO_PATIENT_OPEN_MESSAGE)
+        return
+      }
+
+      if (!isStoredPatientId(patientId)) {
+        const snapshot = focus.getPinnedSnapshot?.(patientId) || focus.snapshot
+        if (!snapshot) {
+          await finishClinicalReply(NO_PATIENT_OPEN_MESSAGE)
+          return
+        }
+        const localPayload = localSearchSnapshot(snapshot, clinicalQuery)
+        if (localPayload?.all_organ_hotspots) focus.setOrganHotspots(localPayload.all_organ_hotspots)
+        const factIds = [
+          ...(localPayload?.documented_condition || []).map((item) => item.fact_id),
+          ...(localPayload?.matching_tablets || []).map((item) => item.fact_id),
+        ]
+        focus.focusFacts(factIds, localPayload?.matched_condition?.organ || null)
+        const spoken = formatCitedPipelineReply(
+          localPayload.answer_text,
+          [],
+          localPayload.matching_records || []
+        )
+        await finishClinicalReply(spoken, pipelineMatchesFromSearch(localPayload))
+        return
+      }
+
+      const controller = pipelineRef.current.bargeIn()
+      try {
+        const searchPayload = await pipelineRef.current.search(clinicalQuery, { signal: controller.signal })
+        if (searchPayload) {
+          focus.setSearchResult(searchPayload)
+          if (searchPayload.all_organ_hotspots) focus.setOrganHotspots(searchPayload.all_organ_hotspots)
+          const factIds = [
+            ...(searchPayload.documented_condition || []).map((item) => item.fact_id),
+            ...(searchPayload.matching_tablets || []).map((item) => item.fact_id),
+          ]
+          focus.focusFacts(factIds, searchPayload.matched_condition?.organ || null)
+          setMatches(pipelineMatchesFromSearch(searchPayload))
+        }
+
+        const donePayload = await pipelineRef.current.askStream(clinicalQuery, {
+          signal: controller.signal,
+          onDone: (done) => {
+            if (done?.search) {
+              focus.setSearchResult(done.search)
+              setMatches(pipelineMatchesFromSearch(done.search))
+            }
+            if (done?.organ_hotspots) focus.setOrganHotspots(done.organ_hotspots)
+            if (done?.target_language) setLanguage(done.target_language)
+          },
+        })
+
+        const spoken = formatCitedPipelineReply(
+          donePayload?.answer_text || searchPayload?.answer_text || pipelineRef.current.answer,
+          donePayload?.citations || [],
+          searchPayload?.matching_records || []
+        )
+        setReplyText(spoken)
+        setStatus('result')
+        usedPipelinePlaybackRef.current = true
+        setTtsVoiceName('Pipeline TTS')
+        setTtsState(pipelineRef.current.playback === 'playing' ? 'speaking' : 'idle')
+      } catch (err) {
+        if (err?.name === 'AbortError') return
+        const message =
+          err?.status === 401
+            ? 'Sign in to search this patient record. No clinical facts, doses, or diagnoses are assumed.'
+            : err?.message || 'The stored-record voice pipeline is unavailable right now.'
+        setReplyText(message)
+        setStatus('result')
+        speakText(message)
+      }
+    },
+    [finishClinicalReply, focus, patientId, speakText]
+  )
 
   const runVoiceInput = useCallback(
     (rawText) => {
@@ -276,32 +443,21 @@ export function VoiceAgentProvider({ children }) {
           return
         }
 
-        // Default: honest local search across visible page content & active records
-        const found = searchVisiblePage(intent.query)
-        setMatches(found)
-        const summary = buildSearchSummary(intent.query, found, language)
-        setReplyText(summary)
-        setStatus('result')
-        speakText(summary)
+        runClinicalQuery(intent.query)
       }, 180)
     },
-    [language, location.pathname, navigate, profile?.role, speakText]
+    [location.pathname, navigate, profile?.role, runClinicalQuery, speakText]
   )
 
-  const handleStartListening = useCallback(() => {
+  const startRecognition = useCallback(() => {
     const Ctor = getSpeechRecognitionCtor()
     if (!Ctor) {
       setSpeechError(
         'Browser speech recognition is unavailable here. Please type your command or tap a demo chip.'
       )
+      setStatus('idle')
       return
     }
-    stopSpeech()
-    setSpeechError('')
-    latestTranscriptRef.current = ''
-    setTranscript('')
-    setMatches([])
-    setStatus('listening')
 
     try {
       const recognition = new Ctor()
@@ -324,7 +480,7 @@ export function VoiceAgentProvider({ children }) {
         if (event.error === 'no-speech') {
           setSpeechError('No speech detected. Hold to Talk again or type your query.')
         } else if (event.error === 'not-allowed') {
-          setSpeechError('Microphone permission denied. Allow mic access or type below.')
+          setSpeechError(MIC_PERMISSION_DENIED_MESSAGE)
         } else {
           setSpeechError('Could not capture voice right now. Type your query or retry.')
         }
@@ -347,13 +503,61 @@ export function VoiceAgentProvider({ children }) {
       setSpeechError('Could not start voice recognition. Type your query or tap a chip.')
       setStatus('idle')
     }
-  }, [language, runVoiceInput, stopSpeech])
+  }, [language, runVoiceInput])
+
+  const handleStartListening = useCallback(async () => {
+    const Ctor = getSpeechRecognitionCtor()
+    if (!Ctor) {
+      setSpeechError(
+        'Browser speech recognition is unavailable here. Please type your command or tap a demo chip.'
+      )
+      return
+    }
+    stopSpeech()
+    setSpeechError('')
+    latestTranscriptRef.current = ''
+    setTranscript('')
+    setMatches([])
+    setStatus('listening')
+    holdActiveRef.current = true
+    permissionWaitRef.current = true
+
+    const mic = await ensureMicrophoneAccess()
+    permissionWaitRef.current = false
+    if (!mic.ok) {
+      holdActiveRef.current = false
+      setSpeechError(
+        mic.reason === 'denied'
+          ? MIC_PERMISSION_DENIED_MESSAGE
+          : 'Microphone is unavailable here. Type your query or retry.'
+      )
+      setStatus('idle')
+      return
+    }
+
+    startRecognition()
+    if (!holdActiveRef.current && recognitionRef.current) {
+      // Permission prompt can release Hold to Talk; keep listening until speech ends.
+      return
+    }
+  }, [startRecognition, stopSpeech])
 
   const handleStopListening = useCallback(() => {
     stopListeningOnly()
   }, [stopListeningOnly])
 
-  const handlePlayReply = useCallback(() => {
+  const handlePlayReply = useCallback(async () => {
+    if (usedPipelinePlaybackRef.current) {
+      if (ttsState === 'paused' || pipelineRef.current.playback === 'paused') {
+        const resumed = await pipelineRef.current.resumePlayback()
+        if (resumed) {
+          setTtsState('speaking')
+          return
+        }
+      }
+      if (replyText) await speakPipelineText(replyText)
+      return
+    }
     const synth = getSpeechSynthesis()
     if (!synth || !replyText) return
     if (ttsState === 'paused') {
@@ -366,9 +570,14 @@ export function VoiceAgentProvider({ children }) {
       }
     }
     speakText(replyText)
-  }, [replyText, speakText, ttsState])
+  }, [replyText, speakPipelineText, speakText, ttsState])
 
   const handlePauseReply = useCallback(() => {
+    if (usedPipelinePlaybackRef.current) {
+      pipelineRef.current.pausePlayback()
+      setTtsState('paused')
+      return
+    }
     const synth = getSpeechSynthesis()
     if (!synth) return
     try {
@@ -379,7 +588,6 @@ export function VoiceAgentProvider({ children }) {
     }
   }, [])
 
-  // Cleanup on unmount
   useEffect(() => {
     return () => {
       stopListeningOnly()
@@ -388,7 +596,6 @@ export function VoiceAgentProvider({ children }) {
     }
   }, [stopListeningOnly, stopSpeech])
 
-  // Determine whether the active route already renders VoiceTriggerButton in its header
   const path = location.pathname
   const hasHeaderTrigger =
     path === '/' ||
@@ -413,7 +620,6 @@ export function VoiceAgentProvider({ children }) {
     <VoiceAgentContext.Provider value={value}>
       {children}
 
-      {/* Slim edge tab fallback ONLY on standalone routes without a header */}
       {!hasHeaderTrigger && (
         <button
           type="button"
@@ -450,6 +656,7 @@ export function VoiceAgentProvider({ children }) {
         onPauseReply={handlePauseReply}
         onStopReply={stopSpeech}
         onRunChip={(chipLabel) => runVoiceInput(chipLabel)}
+        patientOpen={Boolean(patientId)}
       />
     </VoiceAgentContext.Provider>
   )

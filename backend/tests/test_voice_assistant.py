@@ -586,6 +586,16 @@ def test_query_citation_validation_rejects_invented_ids(fake_sb, monkeypatch):
     assert all(cid != FACT_B_ONLY for cid in result["cited_fact_ids"])
 
 
+def test_openapi_lists_mounted_voice_routes():
+    paths = app.openapi().get("paths") or {}
+    assert "/api/voice/search/{patient_id}" in paths
+    assert "/api/voice/query" in paths
+    assert "/api/voice/query/stream" in paths
+    assert "/api/voice/tts" in paths
+    assert "/api/voice/brief/{patient_id}" in paths
+    assert "/api/voice/snapshot/{patient_id}" in paths
+
+
 def test_unauthenticated_voice_endpoints_return_401(fake_sb):
     app.dependency_overrides.clear()
     with TestClient(app) as bare:

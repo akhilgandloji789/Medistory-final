@@ -1,8 +1,13 @@
 /**
- * Pure local voice navigation, search query parsing, female voice selection,
- * and honest clinical search-summary helpers for Medistory.
- * Zero LLM calls, zero external keys — runs 100% locally in the browser.
+ * Local voice navigation parsing, female voice selection, and patient-scoped
+ * reply formatting for Medistory. Navigation stays in the browser. Clinical
+ * search and Ask go through the stored-record voice pipeline.
  */
+
+const STORED_PATIENT_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+export const NO_PATIENT_OPEN_MESSAGE =
+  'Open a patient record first. I can search stored clinical history only after a patient chart is open. No clinical facts, doses, or diagnoses are assumed.'
 
 export const VOICE_LANGUAGES = [
   { id: 'en-IN', short: 'EN', label: 'English (India)' },
@@ -46,6 +51,73 @@ function normalizeUtterance(text) {
     .replace(/[.?!,;:]+$/g, '')
     .replace(/\s+/g, ' ')
     .trim()
+}
+
+export function isStoredPatientId(value) {
+  return STORED_PATIENT_ID.test(String(value || '').trim())
+}
+
+export function resolveVoicePatientId({ pathname = '/', openPatientId = null, selfPatientId = null } = {}) {
+  const path = String(pathname || '/')
+  const doctorChart = path.match(/^\/doctor\/patients\/([^/?#]+)/)
+  if (doctorChart?.[1]) return doctorChart[1]
+  if (path.startsWith('/demo/workspace')) return openPatientId || 'demo-patient'
+  if (openPatientId) return openPatientId
+  if (path.startsWith('/patient') && selfPatientId) return selfPatientId
+  return null
+}
+
+function isGoBackCommand(normalized) {
+  return (
+    normalized === 'back' ||
+    normalized === 'go back' ||
+    normalized === 'navigate back' ||
+    normalized === 'previous page' ||
+    /^(please )?(go|navigate) back$/.test(normalized) ||
+    normalized === 'वापस' ||
+    normalized === 'వెనక్కి'
+  )
+}
+
+export function formatCitedPipelineReply(answerText, citations = [], records = []) {
+  const answer = String(answerText || '').trim()
+  const sourceRows = (Array.isArray(citations) && citations.length ? citations : records) || []
+  const cites = sourceRows
+    .map((item) => {
+      const id = item?.fact_id || item?.id || item?.document_id
+      if (!id) return ''
+      const date = item.event_date || item.document_date || item.date || 'date unknown'
+      const name = item.name || item.document_filename || 'stored record'
+      return `${name} (${date}; id ${id})`
+    })
+    .filter(Boolean)
+  if (!cites.length) return answer
+  const citationLine = `Sources: ${cites.join('; ')}.`
+  if (answer.includes('Sources:')) return answer
+  return answer ? `${answer} ${citationLine}` : citationLine
+}
+
+export function pipelineMatchesFromSearch(payload) {
+  const rows = [
+    ...(payload?.documented_condition || []),
+    ...(payload?.matching_tablets || []),
+    ...(payload?.matching_records || []),
+  ]
+  const seen = new Set()
+  const matches = []
+  for (const item of rows) {
+    const id = item?.fact_id || item?.id || item?.document_id
+    if (!id || seen.has(id)) continue
+    seen.add(id)
+    const date = item.event_date || item.document_date || ''
+    matches.push({
+      id: `voice-cite-${id}`,
+      factId: item.fact_id || item.id || null,
+      heading: item.name || item.document_filename || 'Stored record',
+      snippet: [date, `id ${id}`, item.dosage].filter(Boolean).join(' · '),
+    })
+  }
+  return matches
 }
 
 /**
@@ -92,12 +164,8 @@ export function parseVoiceIntent(rawText, { role = null, pathname = '/' } = {}) 
   const isPatient = role === 'patient'
   const isAdmin = role === 'admin'
 
-  // Go Back
-  if (
-    /\b(go back|navigate back|previous page|back)\b/.test(normalized) ||
-    normalized === 'वापस' ||
-    normalized === 'వెనక్కి'
-  ) {
+  // Go Back — only explicit navigation, never clinical phrases such as "back pain"
+  if (isGoBackCommand(normalized)) {
     return {
       type: 'back',
       label: 'Going back to the previous page.',
@@ -274,7 +342,7 @@ export function parseVoiceIntent(rawText, { role = null, pathname = '/' } = {}) 
     }
   }
 
-  // Default: honest local search across visible page content and existing records
+  // Default: patient-scoped pipeline search / Ask. Never invent facts from page text.
   return {
     type: 'search',
     query: String(rawText || '').trim(),
