@@ -20,7 +20,6 @@ const NAV_HINTS = [
   'go home',
   'go to sign in',
   'open upload',
-  'open upload',
   'open timeline',
   'open anatomy',
   'go back',
@@ -52,6 +51,7 @@ export function VoiceCommandModal({
   onPauseReply,
   onStopReply,
   onRunChip,
+  patientOpen = false,
 }) {
   const prefersReduced = useReducedMotion()
   const inputRef = useRef(null)
@@ -129,7 +129,7 @@ export function VoiceCommandModal({
                 </span>
                 <div className="min-w-0">
                   <p className="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-[#535775]">
-                    Medistory Voice · Local & Cited
+                    Medistory Voice · Local navigation · Cited records
                   </p>
                   <h2
                     id="voice-panel-title"
@@ -196,7 +196,11 @@ export function VoiceCommandModal({
                     type="text"
                     value={query}
                     onChange={(e) => onQueryChange(e.target.value)}
-                    placeholder='Search page or say "open upload", "open anatomy"…'
+                    placeholder={
+                      patientOpen
+                        ? 'Search this patient record or say "open upload", "open anatomy"…'
+                        : 'Open a patient record to search, or say "open upload", "open anatomy"…'
+                    }
                     aria-label="Search and ask by voice or text"
                     data-testid="voice-search-input"
                     className="w-full min-h-[46px] rounded-xl border border-[#CFC7AB] bg-[#FFFFFF] pl-10 pr-4 text-sm text-[#11163A] placeholder:text-[#535775]/80 focus:border-[#1525A8] focus:outline-none focus:ring-2 focus:ring-[#1525A8]/25"
@@ -330,11 +334,11 @@ export function VoiceCommandModal({
                       <Volume2 className="h-4 w-4 text-[#1525A8] mt-0.5 shrink-0" aria-hidden="true" />
                       <div className="min-w-0 space-y-1">
                         <p className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[#1525A8]">
-                          {status === 'thinking' ? 'Searching current page…' : 'Spoken Reply'}
+                          {status === 'thinking' ? 'Searching stored records…' : 'Spoken Reply'}
                         </p>
                         <p className="text-sm text-[#11163A] leading-relaxed">
                           {status === 'thinking'
-                            ? 'Scanning visible headings, records, and clinical sections.'
+                            ? 'Looking up this patient record through the cited voice pipeline.'
                             : replyText}
                         </p>
                       </div>
@@ -394,7 +398,7 @@ export function VoiceCommandModal({
                   {matches && matches.length > 0 && status === 'result' && (
                     <div className="pt-2 border-t border-[#E8E3CC] space-y-2">
                       <p className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[#535775]">
-                        Matches on this page ({matches.length})
+                        Cited stored records ({matches.length})
                       </p>
                       <ul className="space-y-1.5 max-h-44 overflow-y-auto overscroll-contain pr-1">
                         {matches.map((m) => (

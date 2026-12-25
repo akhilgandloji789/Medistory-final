@@ -3,6 +3,36 @@ import { Mic, Pause, Play, RotateCcw, Search, Square } from 'lucide-react'
 import { localSearchSnapshot } from './localVoiceSearch.js'
 import { useVoicePipeline } from './useVoicePipeline.js'
 
+const MIC_PERMISSION_DENIED_MESSAGE = 'Mic permission denied. Allow access or type.'
+
+async function ensureMicrophoneAccess() {
+  if (typeof navigator === 'undefined') return { ok: false, reason: 'unavailable' }
+  try {
+    if (navigator.permissions?.query) {
+      const status = await navigator.permissions.query({ name: 'microphone' })
+      if (status.state === 'denied') return { ok: false, reason: 'denied' }
+    }
+  } catch {
+    // Some browsers reject microphone permission queries.
+  }
+  if (!navigator.mediaDevices?.getUserMedia) return { ok: true }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+    stream.getTracks().forEach((track) => track.stop())
+    return { ok: true }
+  } catch (err) {
+    const name = err?.name || ''
+    if (name === 'NotAllowedError' || name === 'PermissionDeniedError' || name === 'SecurityError') {
+      return { ok: false, reason: 'denied' }
+    }
+    return { ok: false, reason: 'unavailable' }
+  }
+}
+
+function isStoredPatientId(value) {
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(value || '').trim())
+}
+
 const noopFocus = {
   setSearchResult: () => {},
   setOrganHotspots: () => {},
@@ -164,22 +194,24 @@ export function VoiceCommandBar({
     const controller = bargeIn()
     try {
       await runSearch(q)
+      if (isStoredPatientId(patientId)) {
+        const payload = await pipeline.askStream(q, {
+          signal: controller.signal,
+          onDone: (done) => {
+            if (done?.search) applySearch(done.search)
+            if (done?.organ_hotspots) focus.setOrganHotspots(done.organ_hotspots)
+            if (done?.action && onAction) onAction(done)
+            if (done?.target_language) setLanguage(done.target_language)
+          },
+        })
+        return payload
+      }
       if (fixtureSearch) {
         const payload = fixtureSearch(q)
         pipeline.setAnswer(payload.answer_text || '')
         await pipeline.speakSentences(payload.answer_text || '', { signal: controller.signal })
-        return
+        return payload
       }
-      const payload = await pipeline.askStream(q, {
-        signal: controller.signal,
-        onDone: (done) => {
-          if (done?.search) applySearch(done.search)
-          if (done?.organ_hotspots) focus.setOrganHotspots(done.organ_hotspots)
-          if (done?.action && onAction) onAction(done)
-          if (done?.target_language) setLanguage(done.target_language)
-        },
-      })
-      return payload
     } catch (err) {
       if (err?.name === 'AbortError') return
       pipeline.setAnswer(err.message || 'Ask unavailable')
@@ -202,10 +234,19 @@ export function VoiceCommandBar({
     }
   }
 
-  const startHold = () => {
+  const startHold = async () => {
     bargeIn()
     if (!SpeechRecognition) {
       pipeline.setAnswer('Speech recognition is not available in this browser.')
+      return
+    }
+    const mic = await ensureMicrophoneAccess()
+    if (!mic.ok) {
+      pipeline.setAnswer(
+        mic.reason === 'denied'
+          ? MIC_PERMISSION_DENIED_MESSAGE
+          : 'Microphone is unavailable here. Type your query or retry.'
+      )
       return
     }
     const recognition = new SpeechRecognition()
@@ -215,6 +256,12 @@ export function VoiceCommandBar({
       const transcript = event.results?.[0]?.[0]?.transcript || ''
       setQuery(transcript)
       runAsk(transcript)
+    }
+    recognition.onerror = (event) => {
+      if (event.error === 'not-allowed') {
+        pipeline.setAnswer(MIC_PERMISSION_DENIED_MESSAGE)
+      }
+      setListening(false)
     }
     recognition.onend = () => setListening(false)
     recognitionRef.current = recognition
