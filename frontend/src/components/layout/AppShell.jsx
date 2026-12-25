@@ -80,11 +80,11 @@ export function AppShell({ title, subtitle, navItems = [], children }) {
   )
 
   return (
-    <div className="relative min-h-screen text-ink flex flex-col overflow-x-hidden">
+    <div className="relative min-h-screen text-ink flex flex-col overflow-x-clip">
       <AmbientLavenderWaves />
       <div className="relative z-10 flex flex-1 lg:p-5 lg:gap-5 max-w-[1440px] w-full mx-auto">
-        {/* Desktop Editorial Sidebar */}
-        <aside className="no-print hidden lg:block w-[16.5rem] shrink-0 rounded-[22px] border border-[#DCD5B9] bg-[#FFFDF5]/95 shadow-[0_8px_24px_-12px_rgba(17,22,58,0.10)] h-[calc(100vh-2.5rem)] sticky top-5">
+        {/* Desktop Editorial Sidebar — pinned while main content scrolls */}
+        <aside className="no-print hidden lg:block w-[16.5rem] shrink-0 self-start rounded-[22px] border border-[#DCD5B9] bg-[#FFFDF5]/95 shadow-[0_8px_24px_-12px_rgba(17,22,58,0.10)] h-[calc(100vh-2.5rem)] sticky top-5 overflow-y-auto overscroll-contain">
           {sidebarContent}
         </aside>
 
