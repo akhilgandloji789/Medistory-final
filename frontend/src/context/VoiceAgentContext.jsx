@@ -5,7 +5,9 @@ import { useAuth } from './AuthContext'
 import { VoiceCommandModal } from '../components/voice/VoiceCommandModal'
 import {
   buildSearchSummary,
+  getStandaloneMicUrl,
   parseVoiceIntent,
+  resolveMicBlockedMessage,
   pickPreferredFemaleVoice,
   searchVisiblePage,
 } from '../lib/voiceCommands'
@@ -20,6 +22,28 @@ function getSpeechRecognitionCtor() {
 function getSpeechSynthesis() {
   if (typeof window === 'undefined') return null
   return window.speechSynthesis || null
+}
+
+function isRunningInIframe() {
+  if (typeof window === 'undefined') return false
+  try {
+    return window.self !== window.top
+  } catch {
+    return true
+  }
+}
+
+function isMicrophoneBlockedByPolicy() {
+  if (typeof document === 'undefined') return false
+  try {
+    const policy = document.permissionsPolicy || document.featurePolicy
+    if (policy && typeof policy.allowsFeature === 'function') {
+      return policy.allowsFeature('microphone') === false
+    }
+  } catch {
+    // ignore policy API errors
+  }
+  return false
 }
 
 function prefersReducedMotionNow() {
@@ -63,6 +87,7 @@ export function VoiceAgentProvider({ children }) {
   const [transcript, setTranscript] = useState('')
   const [status, setStatus] = useState('idle') // 'idle' | 'listening' | 'thinking' | 'result'
   const [speechError, setSpeechError] = useState('')
+  const [micBlockedInFrame, setMicBlockedInFrame] = useState(false)
   const [replyText, setReplyText] = useState('')
   const [matches, setMatches] = useState([])
   const [ttsState, setTtsState] = useState('idle') // 'idle' | 'speaking' | 'paused'
@@ -74,6 +99,10 @@ export function VoiceAgentProvider({ children }) {
   const thinkingTimerRef = useRef(0)
   const speechSupported = useMemo(() => Boolean(getSpeechRecognitionCtor()), [])
   const ttsSupported = useMemo(() => Boolean(getSpeechSynthesis()), [])
+  const standaloneMicUrl = useMemo(
+    () => getStandaloneMicUrl(location.pathname, location.search, location.hash),
+    [location.pathname, location.search, location.hash]
+  )
 
   // Load available browser SpeechSynthesis voices
   useEffect(() => {
@@ -291,13 +320,23 @@ export function VoiceAgentProvider({ children }) {
   const handleStartListening = useCallback(() => {
     const Ctor = getSpeechRecognitionCtor()
     if (!Ctor) {
+      setMicBlockedInFrame(false)
       setSpeechError(
         'Browser speech recognition is unavailable here. Please type your command or tap a demo chip.'
       )
       return
     }
+    // Embedded pages can block the microphone by permissions policy. Say so, and offer this site in its own tab.
+    if (isMicrophoneBlockedByPolicy()) {
+      const inIframe = isRunningInIframe()
+      setMicBlockedInFrame(inIframe)
+      setSpeechError(resolveMicBlockedMessage({ inIframe, lang: language }))
+      setStatus('idle')
+      return
+    }
     stopSpeech()
     setSpeechError('')
+    setMicBlockedInFrame(false)
     latestTranscriptRef.current = ''
     setTranscript('')
     setMatches([])
@@ -323,8 +362,14 @@ export function VoiceAgentProvider({ children }) {
       recognition.onerror = (event) => {
         if (event.error === 'no-speech') {
           setSpeechError('No speech detected. Hold to Talk again or type your query.')
-        } else if (event.error === 'not-allowed') {
-          setSpeechError('Microphone permission denied. Allow mic access or type below.')
+        } else if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+          const blockedInFrame = isRunningInIframe() || isMicrophoneBlockedByPolicy()
+          setMicBlockedInFrame(blockedInFrame)
+          setSpeechError(
+            blockedInFrame
+              ? resolveMicBlockedMessage({ inIframe: true, lang: language })
+              : 'Microphone permission denied. Allow mic access or type below.'
+          )
         } else {
           setSpeechError('Could not capture voice right now. Type your query or retry.')
         }
@@ -438,6 +483,8 @@ export function VoiceAgentProvider({ children }) {
         transcript={transcript}
         speechSupported={speechSupported}
         speechError={speechError}
+        micBlockedInFrame={micBlockedInFrame}
+        standaloneMicUrl={standaloneMicUrl}
         onStartListening={handleStartListening}
         onStopListening={handleStopListening}
         replyText={replyText}
