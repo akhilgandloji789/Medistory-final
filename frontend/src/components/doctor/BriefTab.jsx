@@ -138,6 +138,11 @@ export function BriefTab({
   }
 
   const handleDownloadDossier = () => {
+    // Prefer the stored detailed_summary.txt in Supabase Storage (signed URL from the backend).
+    if (dossier?.signed_url) {
+      window.open(dossier.signed_url, '_blank', 'noopener,noreferrer')
+      return
+    }
     if (!dossier?.detailed_text) return
     const blob = new Blob([dossier.detailed_text], { type: 'text/plain;charset=utf-8' })
     const url = URL.createObjectURL(blob)
