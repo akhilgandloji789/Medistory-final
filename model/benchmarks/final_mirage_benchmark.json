@@ -1,0 +1,373 @@
+{
+  "dataset": "prepared/mirage_heldout_val.jsonl (40 held-out real MIRAGE prescriptions, 174 GT medication lines)",
+  "gemini_api_calls": 0,
+  "sources": {
+    "gemini": "eval/baseline_cache.json (gemini-3.5-flash-lite, cached)",
+    "qwen": "eval/qwen_mirage_preds.json (Colab, Drive)"
+  },
+  "scoring": "eval/benchmark_gemini.py score_predictions / drug_name_prf (unchanged); fuzzy >= 78",
+  "summary": {
+    "raw_gemini": {
+      "label": "Raw Gemini (gemini-3.5-flash-lite)",
+      "brand_stem_drug_accuracy_pct": 75.9,
+      "strict_drug_accuracy_pct": 72.4,
+      "strict_drug_accuracy_counts": "126/174",
+      "strength_accuracy_dose_present_pct": 56.9,
+      "strength_accuracy_counts": "33/58",
+      "missing_dose_hallucination_rate_pct": 38.8,
+      "auto_accept_precision_pct": 73.4,
+      "auto_accept_counts": "69/94",
+      "verification_tray_trigger_rate_pct": 51.0,
+      "verification_tray_counts": "98/192",
+      "predicted_lines": 192,
+      "drug_name_precision_pct": 64.6,
+      "drug_name_f1_pct": 67.8
+    },
+    "gemini_plus_formulary_v2_sku": {
+      "label": "Gemini + Formulary Matcher v2 (SKU-strength polish)",
+      "brand_stem_drug_accuracy_pct": 75.9,
+      "strict_drug_accuracy_pct": 72.4,
+      "strict_drug_accuracy_counts": "126/174",
+      "strength_accuracy_dose_present_pct": 56.9,
+      "strength_accuracy_counts": "33/58",
+      "missing_dose_hallucination_rate_pct": 38.8,
+      "auto_accept_precision_pct": 77.3,
+      "auto_accept_counts": "51/66",
+      "verification_tray_trigger_rate_pct": 65.6,
+      "verification_tray_counts": "126/192",
+      "predicted_lines": 192,
+      "drug_name_precision_pct": 64.6,
+      "drug_name_f1_pct": 67.8
+    },
+    "qwen_qlora_raw": {
+      "label": "Fine-tuned Qwen2.5-VL-7B QLoRA alone (step 457)",
+      "brand_stem_drug_accuracy_pct": 59.2,
+      "strict_drug_accuracy_pct": 57.5,
+      "strict_drug_accuracy_counts": "100/174",
+      "strength_accuracy_dose_present_pct": 51.7,
+      "strength_accuracy_counts": "30/58",
+      "missing_dose_hallucination_rate_pct": 31.0,
+      "auto_accept_precision_pct": 64.6,
+      "auto_accept_counts": "51/79",
+      "verification_tray_trigger_rate_pct": 63.3,
+      "verification_tray_counts": "136/215",
+      "predicted_lines": 215,
+      "drug_name_precision_pct": 46.0,
+      "drug_name_f1_pct": 50.9
+    },
+    "qwen_qlora_plus_formulary_v2_sku": {
+      "label": "Fine-tuned Qwen2.5-VL-7B QLoRA + Formulary Matcher v2",
+      "brand_stem_drug_accuracy_pct": 59.2,
+      "strict_drug_accuracy_pct": 57.5,
+      "strict_drug_accuracy_counts": "100/174",
+      "strength_accuracy_dose_present_pct": 51.7,
+      "strength_accuracy_counts": "30/58",
+      "missing_dose_hallucination_rate_pct": 31.0,
+      "auto_accept_precision_pct": 96.8,
+      "auto_accept_counts": "30/31",
+      "verification_tray_trigger_rate_pct": 85.6,
+      "verification_tray_counts": "184/215",
+      "predicted_lines": 215,
+      "drug_name_precision_pct": 46.0,
+      "drug_name_f1_pct": 50.9
+    },
+    "ensemble_gemini_qwen_formulary_v2": {
+      "label": "Dual-Model Ensemble (Gemini + Qwen + Formulary Matcher v2)",
+      "brand_stem_drug_accuracy_pct": 78.7,
+      "strict_drug_accuracy_pct": 77.0,
+      "strict_drug_accuracy_counts": "134/174",
+      "strength_accuracy_dose_present_pct": 65.5,
+      "strength_accuracy_counts": "38/58",
+      "missing_dose_hallucination_rate_pct": 33.6,
+      "auto_accept_precision_pct": 100.0,
+      "auto_accept_counts": "18/18",
+      "verification_tray_trigger_rate_pct": 94.0,
+      "verification_tray_counts": "281/299",
+      "predicted_lines": 299,
+      "drug_name_precision_pct": 44.8,
+      "drug_name_f1_pct": 56.7
+    },
+    "ensemble_on_formulary_snapped_inputs": {
+      "label": "Ensemble variant: inputs pre-snapped by Formulary Matcher v2",
+      "brand_stem_drug_accuracy_pct": 78.7,
+      "strict_drug_accuracy_pct": 77.0,
+      "strict_drug_accuracy_counts": "134/174",
+      "strength_accuracy_dose_present_pct": 65.5,
+      "strength_accuracy_counts": "38/58",
+      "missing_dose_hallucination_rate_pct": 33.6,
+      "auto_accept_precision_pct": 100.0,
+      "auto_accept_counts": "18/18",
+      "verification_tray_trigger_rate_pct": 94.0,
+      "verification_tray_counts": "282/300",
+      "predicted_lines": 300,
+      "drug_name_precision_pct": 44.7,
+      "drug_name_f1_pct": 56.5
+    }
+  },
+  "details": {
+    "raw_gemini": {
+      "label": "Raw Gemini (gemini-3.5-flash-lite)",
+      "prescriptions_evaluated": 40,
+      "field_accuracy": {
+        "drug_name_pct": 72.4,
+        "drug_name_counts": "126/174",
+        "frequency_pct": null,
+        "frequency_counts": "0/0",
+        "duration_pct": null,
+        "duration_counts": "0/0",
+        "overall_pct": 66.1
+      },
+      "dose_present_vs_absent": {
+        "dose_present_accuracy_pct": 56.9,
+        "dose_present_counts": "33/58",
+        "dose_absent_null_abstention_pct": 61.2,
+        "dose_absent_counts": "71/116",
+        "dose_absent_hallucination_rate_pct": 38.8
+      },
+      "confidence_gating": {
+        "auto_accepted_precision_at_085_pct": 73.4,
+        "auto_accepted_counts": "69/94",
+        "verification_tray_routing_rate_pct": 51.0,
+        "verification_tray_counts": "98/192"
+      },
+      "drug_name_prf": {
+        "drug_name_accuracy_recall_pct": 72.4,
+        "drug_name_precision_pct": 64.6,
+        "drug_name_recall_pct": 71.3,
+        "drug_name_f1_pct": 67.8,
+        "matched_tp": 124,
+        "gt_medications": 174,
+        "predicted_medications": 192
+      },
+      "drug_name_prf_brand_stem": {
+        "drug_name_accuracy_recall_pct": 75.9,
+        "drug_name_precision_pct": 68.2,
+        "drug_name_recall_pct": 75.3,
+        "drug_name_f1_pct": 71.6,
+        "matched_tp": 131,
+        "gt_medications": 174,
+        "predicted_medications": 192
+      }
+    },
+    "gemini_plus_formulary_v2_sku": {
+      "label": "Gemini + Formulary Matcher v2 (SKU-strength polish)",
+      "prescriptions_evaluated": 40,
+      "field_accuracy": {
+        "drug_name_pct": 72.4,
+        "drug_name_counts": "126/174",
+        "frequency_pct": null,
+        "frequency_counts": "0/0",
+        "duration_pct": null,
+        "duration_counts": "0/0",
+        "overall_pct": 66.1
+      },
+      "dose_present_vs_absent": {
+        "dose_present_accuracy_pct": 56.9,
+        "dose_present_counts": "33/58",
+        "dose_absent_null_abstention_pct": 61.2,
+        "dose_absent_counts": "71/116",
+        "dose_absent_hallucination_rate_pct": 38.8
+      },
+      "confidence_gating": {
+        "auto_accepted_precision_at_085_pct": 77.3,
+        "auto_accepted_counts": "51/66",
+        "verification_tray_routing_rate_pct": 65.6,
+        "verification_tray_counts": "126/192"
+      },
+      "drug_name_prf": {
+        "drug_name_accuracy_recall_pct": 72.4,
+        "drug_name_precision_pct": 64.6,
+        "drug_name_recall_pct": 71.3,
+        "drug_name_f1_pct": 67.8,
+        "matched_tp": 124,
+        "gt_medications": 174,
+        "predicted_medications": 192
+      },
+      "drug_name_prf_brand_stem": {
+        "drug_name_accuracy_recall_pct": 75.9,
+        "drug_name_precision_pct": 68.2,
+        "drug_name_recall_pct": 75.3,
+        "drug_name_f1_pct": 71.6,
+        "matched_tp": 131,
+        "gt_medications": 174,
+        "predicted_medications": 192
+      }
+    },
+    "qwen_qlora_raw": {
+      "label": "Fine-tuned Qwen2.5-VL-7B QLoRA alone (step 457)",
+      "prescriptions_evaluated": 40,
+      "field_accuracy": {
+        "drug_name_pct": 57.5,
+        "drug_name_counts": "100/174",
+        "frequency_pct": null,
+        "frequency_counts": "0/0",
+        "duration_pct": null,
+        "duration_counts": "0/0",
+        "overall_pct": 60.3
+      },
+      "dose_present_vs_absent": {
+        "dose_present_accuracy_pct": 51.7,
+        "dose_present_counts": "30/58",
+        "dose_absent_null_abstention_pct": 69.0,
+        "dose_absent_counts": "80/116",
+        "dose_absent_hallucination_rate_pct": 31.0
+      },
+      "confidence_gating": {
+        "auto_accepted_precision_at_085_pct": 64.6,
+        "auto_accepted_counts": "51/79",
+        "verification_tray_routing_rate_pct": 63.3,
+        "verification_tray_counts": "136/215"
+      },
+      "drug_name_prf": {
+        "drug_name_accuracy_recall_pct": 57.5,
+        "drug_name_precision_pct": 46.0,
+        "drug_name_recall_pct": 56.9,
+        "drug_name_f1_pct": 50.9,
+        "matched_tp": 99,
+        "gt_medications": 174,
+        "predicted_medications": 215
+      },
+      "drug_name_prf_brand_stem": {
+        "drug_name_accuracy_recall_pct": 59.2,
+        "drug_name_precision_pct": 47.0,
+        "drug_name_recall_pct": 58.0,
+        "drug_name_f1_pct": 51.9,
+        "matched_tp": 101,
+        "gt_medications": 174,
+        "predicted_medications": 215
+      }
+    },
+    "qwen_qlora_plus_formulary_v2_sku": {
+      "label": "Fine-tuned Qwen2.5-VL-7B QLoRA + Formulary Matcher v2",
+      "prescriptions_evaluated": 40,
+      "field_accuracy": {
+        "drug_name_pct": 57.5,
+        "drug_name_counts": "100/174",
+        "frequency_pct": null,
+        "frequency_counts": "0/0",
+        "duration_pct": null,
+        "duration_counts": "0/0",
+        "overall_pct": 60.3
+      },
+      "dose_present_vs_absent": {
+        "dose_present_accuracy_pct": 51.7,
+        "dose_present_counts": "30/58",
+        "dose_absent_null_abstention_pct": 69.0,
+        "dose_absent_counts": "80/116",
+        "dose_absent_hallucination_rate_pct": 31.0
+      },
+      "confidence_gating": {
+        "auto_accepted_precision_at_085_pct": 96.8,
+        "auto_accepted_counts": "30/31",
+        "verification_tray_routing_rate_pct": 85.6,
+        "verification_tray_counts": "184/215"
+      },
+      "drug_name_prf": {
+        "drug_name_accuracy_recall_pct": 57.5,
+        "drug_name_precision_pct": 46.0,
+        "drug_name_recall_pct": 56.9,
+        "drug_name_f1_pct": 50.9,
+        "matched_tp": 99,
+        "gt_medications": 174,
+        "predicted_medications": 215
+      },
+      "drug_name_prf_brand_stem": {
+        "drug_name_accuracy_recall_pct": 59.2,
+        "drug_name_precision_pct": 47.0,
+        "drug_name_recall_pct": 58.0,
+        "drug_name_f1_pct": 51.9,
+        "matched_tp": 101,
+        "gt_medications": 174,
+        "predicted_medications": 215
+      }
+    },
+    "ensemble_gemini_qwen_formulary_v2": {
+      "label": "Dual-Model Ensemble (Gemini + Qwen + Formulary Matcher v2)",
+      "prescriptions_evaluated": 40,
+      "field_accuracy": {
+        "drug_name_pct": 77.0,
+        "drug_name_counts": "134/174",
+        "frequency_pct": null,
+        "frequency_counts": "0/0",
+        "duration_pct": null,
+        "duration_counts": "0/0",
+        "overall_pct": 71.6
+      },
+      "dose_present_vs_absent": {
+        "dose_present_accuracy_pct": 65.5,
+        "dose_present_counts": "38/58",
+        "dose_absent_null_abstention_pct": 66.4,
+        "dose_absent_counts": "77/116",
+        "dose_absent_hallucination_rate_pct": 33.6
+      },
+      "confidence_gating": {
+        "auto_accepted_precision_at_085_pct": 100.0,
+        "auto_accepted_counts": "18/18",
+        "verification_tray_routing_rate_pct": 94.0,
+        "verification_tray_counts": "281/299"
+      },
+      "drug_name_prf": {
+        "drug_name_accuracy_recall_pct": 77.0,
+        "drug_name_precision_pct": 44.8,
+        "drug_name_recall_pct": 77.0,
+        "drug_name_f1_pct": 56.7,
+        "matched_tp": 134,
+        "gt_medications": 174,
+        "predicted_medications": 299
+      },
+      "drug_name_prf_brand_stem": {
+        "drug_name_accuracy_recall_pct": 78.7,
+        "drug_name_precision_pct": 45.8,
+        "drug_name_recall_pct": 78.7,
+        "drug_name_f1_pct": 57.9,
+        "matched_tp": 137,
+        "gt_medications": 174,
+        "predicted_medications": 299
+      }
+    },
+    "ensemble_on_formulary_snapped_inputs": {
+      "label": "Ensemble variant: inputs pre-snapped by Formulary Matcher v2",
+      "prescriptions_evaluated": 40,
+      "field_accuracy": {
+        "drug_name_pct": 77.0,
+        "drug_name_counts": "134/174",
+        "frequency_pct": null,
+        "frequency_counts": "0/0",
+        "duration_pct": null,
+        "duration_counts": "0/0",
+        "overall_pct": 71.6
+      },
+      "dose_present_vs_absent": {
+        "dose_present_accuracy_pct": 65.5,
+        "dose_present_counts": "38/58",
+        "dose_absent_null_abstention_pct": 66.4,
+        "dose_absent_counts": "77/116",
+        "dose_absent_hallucination_rate_pct": 33.6
+      },
+      "confidence_gating": {
+        "auto_accepted_precision_at_085_pct": 100.0,
+        "auto_accepted_counts": "18/18",
+        "verification_tray_routing_rate_pct": 94.0,
+        "verification_tray_counts": "282/300"
+      },
+      "drug_name_prf": {
+        "drug_name_accuracy_recall_pct": 77.0,
+        "drug_name_precision_pct": 44.7,
+        "drug_name_recall_pct": 77.0,
+        "drug_name_f1_pct": 56.5,
+        "matched_tp": 134,
+        "gt_medications": 174,
+        "predicted_medications": 300
+      },
+      "drug_name_prf_brand_stem": {
+        "drug_name_accuracy_recall_pct": 78.7,
+        "drug_name_precision_pct": 45.7,
+        "drug_name_recall_pct": 78.7,
+        "drug_name_f1_pct": 57.8,
+        "matched_tp": 137,
+        "gt_medications": 174,
+        "predicted_medications": 300
+      }
+    }
+  }
+}

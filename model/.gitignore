@@ -1,0 +1,6 @@
+*.safetensors
+*.pkl
+*.zip
+__pycache__/
+.env
+.download_cache/

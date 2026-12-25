@@ -33,3 +33,10 @@ ml/**/*.db
 ml/**/*.pkl
 ml/data/
 ml/.ipynb_checkpoints/
+
+# Rx model weights (download via model/scripts/setup_weights.py; not stored in git)
+model/**/*.safetensors
+model/**/*.pkl
+model/**/*.zip
+model/.download_cache/
+model/formulary/

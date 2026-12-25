@@ -1,0 +1,16 @@
+# Medistory Qwen2.5-VL prescription extraction model
+# Install:  python -m pip install -r requirements.txt
+# GPU inference (CUDA, e.g. Colab/Kaggle T4) is expected. Install a CUDA build of torch first if needed.
+unsloth
+unsloth_zoo
+torch>=2.3
+transformers>=4.51
+peft>=0.14
+bitsandbytes>=0.45
+accelerate>=1.0
+qwen-vl-utils
+pillow>=10.0
+rapidfuzz>=3.0
+pandas>=2.0
+numpy>=1.24
+opencv-python-headless>=4.8
