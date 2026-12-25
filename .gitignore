@@ -27,3 +27,9 @@ ui-debug.log
 # Generated demo PDFs / scratch
 backend/demo_pdfs/
 *.log
+
+# ML artifacts
+ml/**/*.db
+ml/**/*.pkl
+ml/data/
+ml/.ipynb_checkpoints/

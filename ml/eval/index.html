@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Medistory — Verification Tray &amp; Voice Assistant</title>
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#0f172a;color:#e2e8f0;margin:0;padding:24px}
+.wrap{max-width:1280px;margin:0 auto}
+h1{margin:0 0 6px;font-size:24px;color:#f8fafc}
+.sub{color:#94a3b8;margin-bottom:16px;font-size:14px}
+.toolbar,.command-bar,.timeline-panel{background:#1e293b;padding:16px;border-radius:12px;margin-bottom:18px;border:1px solid #334155;scroll-margin-top:220px}
+.rx-card{scroll-margin-top:220px}
+.command-bar{position:sticky;top:0;z-index:20;box-shadow:0 8px 24px rgba(15,23,42,.45)}
+.toolbar{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+button{background:#2563eb;color:#fff;border:none;padding:10px 16px;border-radius:8px;cursor:pointer;font-weight:600;font-size:13px}
+button:hover{background:#1d4ed8}
+button.sec{background:#334155}
+button.pick{background:#f59e0b;color:#0f172a;padding:6px 12px;font-size:12px;margin:4px 6px 0 0}
+button.confirm{background:#10b981;color:#052e16;padding:6px 12px;font-size:12px;margin-top:6px}
+button.listen{background:#0f766e;padding:6px 12px;font-size:12px;margin-top:6px}
+button.mic{background:#be123c;min-width:132px}
+button.mic.hot{background:#fb7185;color:#4c0519}
+.lang-toggle{display:flex;border:1px solid #334155;border-radius:8px;overflow:hidden}
+.lang-toggle button{border-radius:0;background:#0f172a;padding:8px 12px}
+.lang-toggle button.active{background:#2563eb}
+.command-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.command-row input[type=text]{flex:1;min-width:240px;background:#0f172a;color:#e2e8f0;border:1px solid #334155;border-radius:8px;padding:12px 14px;font-size:14px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.chip{background:#0f172a;border:1px solid #334155;color:#cbd5e1;padding:7px 12px;border-radius:999px;font-size:12px;cursor:pointer}
+.chip:hover{border-color:#38bdf8;color:#f8fafc}
+.voice-out{margin-top:12px;background:#0f172a;border:1px solid #334155;border-radius:10px;padding:12px;min-height:48px;font-size:14px;line-height:1.45}
+.audio-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.audio-bar .status{font-size:12px;color:#93c5fd;font-weight:700}
+.cite{display:inline-block;margin:6px 6px 0 0;padding:3px 8px;border-radius:999px;background:#1e3a8a;color:#93c5fd;font-size:11px;cursor:pointer}
+.badges{display:flex;gap:10px;align-items:center;margin-bottom:16px;flex-wrap:wrap}
+.badge{padding:5px 12px;border-radius:999px;font-size:12px;font-weight:700}
+.b-cached{background:#065f46;color:#6ee7b7;border:1px solid #10b981}
+.b-fresh{background:#1e3a8a;color:#93c5fd;border:1px solid #3b82f6}
+.b-warn{background:#78350f;color:#fde68a;border:1px solid #f59e0b}
+.b-ok{background:#14532d;color:#86efac;border:1px solid #22c55e}
+.tabs{display:flex;gap:8px;margin-bottom:14px}
+.tab{background:#1e293b;color:#94a3b8;border:1px solid #334155}
+.tab.active{background:#2563eb;color:#fff;border-color:#2563eb}
+.grid{display:grid;grid-template-columns:1fr 1.35fr;gap:18px}
+.panel{background:#1e293b;border:1px solid #334155;border-radius:12px;padding:16px}
+.panel h2,.timeline-panel h2{margin:0 0 12px;font-size:16px;color:#f8fafc}
+.card{background:#0f172a;border:1px solid #334155;border-radius:10px;padding:12px;margin-bottom:12px}
+.card.tray{border-color:#f59e0b;background:#1c1917}
+.card.verified{border-color:#10b981}
+.card.cited,.rx-card.cited{outline:2px solid #38bdf8;box-shadow:0 0 0 4px rgba(56,189,248,.25);border-color:#38bdf8}
+.conf-row{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px;font-size:11px;color:#94a3b8}
+.bar{height:5px;background:#334155;border-radius:4px;overflow:hidden;margin-top:3px}
+.bar>div{height:100%;background:#38bdf8}
+.bar.low>div{background:#f59e0b}
+.rx-table{width:100%;border-collapse:collapse;font-size:13px}
+.rx-table th,.rx-table td{text-align:left;padding:10px;border-bottom:1px solid #334155}
+.audit{font-size:12px;color:#cbd5e1;background:#0f172a;padding:10px;border-radius:8px;margin-top:12px}
+.rx-card{border:1px solid #334155;border-radius:10px;padding:12px;margin-bottom:10px;background:#0f172a}
+.muted{color:#94a3b8;font-size:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Medistory — Handwritten Rx Evaluation, Verification Tray &amp; Voice Assistant</h1>
+<div class="sub">Patient-scoped clinical handoff · 64-bit Perceptual Hash Cache · 253k Indian Drug Formulary Snap · Image upload only</div>
+
+<div class="command-bar" id="voiceCommandBar">
+  <div class="command-row">
+    <input type="text" id="voiceQuery" placeholder="Ask this patient's verified timeline — e.g. What changed in Thyronorm dose?"/>
+    <button class="mic" id="pttBtn">Hold to talk</button>
+    <button onclick="unlockAudio();submitVoiceQuery()">Ask</button>
+    <button class="sec" onclick="unlockAudio();loadClinicalBrief()">20-Sec Clinical Brief</button>
+    <div class="lang-toggle" id="langToggle">
+      <button data-lang="en-IN" class="active" onclick="unlockAudio();setLanguage('en-IN')">EN</button>
+      <button data-lang="hi-IN" onclick="unlockAudio();setLanguage('hi-IN')">हिंदी</button>
+      <button data-lang="te-IN" onclick="unlockAudio();setLanguage('te-IN')">తెలుగు</button>
+    </div>
+  </div>
+  <div class="chips">
+    <button class="chip" onclick="unlockAudio();runDemoChip('What documented conditions are on file?')">Documented conditions</button>
+    <button class="chip" onclick="unlockAudio();runDemoChip('Any same-salt duplicate brands?')">Duplicate-salt radar</button>
+    <button class="chip" onclick="unlockAudio();runDemoChip('Show the Thyronorm dose timeline')">Dose timeline</button>
+    <button class="chip" onclick="unlockAudio();seedDemoPatient()">Load demo patient</button>
+  </div>
+  <div class="muted" id="patientMeta" style="margin-top:8px">No patient selected. Load the demo patient to start a grounded voice handoff.</div>
+  <div class="voice-out" id="voiceOut">Voice answers stay scoped to the selected patient_id and cite prescription records.</div>
+  <div class="audio-bar">
+    <span class="status" id="audioStatus">Audio idle</span>
+    <button class="listen" id="replayBtn" type="button" onclick="replayAudio()">Replay audio 🔊</button>
+    <audio id="voiceUnlock" preload="auto" src="data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAAB9AAACABAAZGF0YQAAAAA="></audio>
+    <audio id="voicePlayer" preload="auto"></audio>
+  </div>
+</div>
+
+<div class="toolbar" id="uploadToolbar">
+  <input type="file" id="rxFile" accept="image/*"/>
+  <button onclick="runExtract(false)">Upload &amp; Compare</button>
+  <button class="sec" onclick="runExtract(true)">Load Sample Indian Rx</button>
+  <label style="font-size:12px;color:#94a3b8;"><input type="checkbox" id="bypass"/> Force fresh extraction (skip cache)</label>
+</div>
+
+<div class="timeline-panel">
+  <h2>Patient Prescription Timeline</h2>
+  <div id="timelineCol" class="muted">Cited prescriptions will appear here after you load a patient.</div>
+</div>
+
+<div id="statusBadges" class="badges"></div>
+<div class="tabs">
+  <button id="tSide" class="tab active" onclick="showTab('side')">Side-by-Side + Verification Tray</button>
+  <button id="tTyped" class="tab" onclick="showTab('typed')">Clean Typed Prescription View</button>
+</div>
+<div id="sideView" class="grid">
+  <div class="panel"><h2>Base Model (Raw Vision OCR)</h2><div id="baseCol">Upload a prescription image or click "Load Sample Indian Rx".</div></div>
+  <div class="panel"><h2>Fine-Tuned + 253k Indian Formulary + Verification Tray</h2><div id="trayCol">Waiting for input...</div></div>
+</div>
+<div id="typedView" class="panel" style="display:none;">
+  <h2>Clean Typed Prescription Transcript (Cached Active Truth)</h2>
+  <div id="typedCol"></div>
+  <div id="auditCol" class="audit"></div>
+</div>
+</div>
+<script>
+var CURRENT=null;
+var PATIENT_ID=null;
+var LANGUAGE="en-IN";
+var TIMELINE=[];
+var recognition=null;
+var listening=false;
+var LAST_SPOKEN_TEXT="";
+var LAST_AUDIO_URL=null;
+var AUDIO_UNLOCKED=false;
+var VOICES_READY=false;
+
+function showTab(w){
+  document.getElementById("sideView").style.display=w==="side"?"grid":"none";
+  document.getElementById("typedView").style.display=w==="typed"?"block":"none";
+  document.getElementById("tSide").className="tab"+(w==="side"?" active":"");
+  document.getElementById("tTyped").className="tab"+(w==="typed"?" active":"");
+}
+function setLanguage(lang){
+  LANGUAGE=lang;
+  document.querySelectorAll("#langToggle button").forEach(function(b){b.className=b.getAttribute("data-lang")===lang?"active":"";});
+}
+function requirePatient(){
+  if(!PATIENT_ID){alert("Load the demo patient first so every voice query stays scoped to one patient_id.");return false;}
+  return true;
+}
+async function seedDemoPatient(){
+  var res=await fetch("/api/voice/seed-demo",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({reset:true})});
+  var d=await res.json();
+  PATIENT_ID=d.patient_id;
+  document.getElementById("patientMeta").textContent="Active patient_id: "+PATIENT_ID+" · "+(d.patient_label||"Demo patient")+" · "+d.record_count+" prescriptions";
+  await loadTimeline();
+  await loadClinicalBrief();
+}
+async function loadTimeline(){
+  if(!PATIENT_ID)return;
+  var res=await fetch("/api/patients/"+encodeURIComponent(PATIENT_ID)+"/transcripts");
+  var d=await res.json();
+  TIMELINE=d.transcripts||[];
+  renderTimeline();
+}
+function renderTimeline(){
+  var el=document.getElementById("timelineCol");
+  if(!TIMELINE.length){el.innerHTML="No prescriptions for this patient_id.";return;}
+  el.innerHTML=TIMELINE.map(function(rx){
+    var meds=(rx.medications||[]).map(function(m){
+      return "<div><b>"+(m.drug_name||"?")+"</b> · "+(m.strength||"strength pending")+" · "+(m.frequency||"—")+" · "+(m.generic_salt||"salt unmapped")+(m.needs_verification?" · <span class='badge b-warn'>needs_verification</span>":"")+"</div>";
+    }).join("");
+    var listen=(rx.status==="doctor_verified")?"<button class='listen' onclick=\"listenVerified('"+rx.transcript_id+"')\">Listen</button>":"";
+    var docs=(rx.documented_conditions&&rx.documented_conditions.length)?rx.documented_conditions.join(", "):"No written diagnosis on this prescription";
+    return "<div class='rx-card' data-transcript-id='"+rx.transcript_id+"'><div style='display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap'><div><b>"+(rx.prescription_date||rx.created_at)+"</b> · "+(rx.clinic||"Clinic not recorded")+"</div><span class='badge "+(rx.status==="doctor_verified"?"b-ok":(rx.status==="needs_verification"?"b-warn":"b-fresh"))+"'>"+rx.status+"</span></div><div class='muted' style='margin:6px 0'>Citation ID: "+rx.transcript_id+" · Written conditions: "+docs+"</div>"+meds+listen+"</div>";
+  }).join("");
+}
+function highlightCitations(ids){
+  document.querySelectorAll(".rx-card").forEach(function(c){c.classList.remove("cited");});
+  var first=null;
+  (ids||[]).forEach(function(id){
+    var el=document.querySelector('.rx-card[data-transcript-id="'+id+'"]');
+    if(el){el.classList.add("cited"); if(!first) first=el;}
+  });
+  if(first) first.scrollIntoView({behavior:"smooth",block:"nearest"});
+}
+function renderVoiceResult(d){
+  var cites=(d.citation_ids||[]).map(function(id){return "<span class='cite' onclick=\"highlightCitations(['"+id+"'])\">"+id+"</span>";}).join("");
+  document.getElementById("voiceOut").innerHTML="<div>"+(d.brief_text||d.answer_text||"")+"</div>"+(cites?"<div style='margin-top:8px'>Citations: "+cites+"</div>":"")+"<div class='muted' style='margin-top:6px'>Engine: "+(d.engine||"")+(d.from_cache?" · cache hit":"")+(d.corrected_query&&d.corrected_query!==document.getElementById("voiceQuery").value?" · STT corrected: "+d.corrected_query:"")+"</div>";
+  highlightCitations(d.citation_ids||[]);
+  if(d.language)setLanguage(d.language);
+  applyVoiceAction(d.action);
+  speakText(d.spoken_text||d.brief_text||d.answer_text||"");
+}
+function applyVoiceAction(action){
+  if(!action||!action.type)return;
+  if(action.type==="open_reports"){document.getElementById("timelineCol").scrollIntoView({behavior:"smooth"});}
+  if(action.type==="guide_upload"){document.getElementById("uploadToolbar").scrollIntoView({behavior:"smooth"});document.getElementById("rxFile").focus();}
+  if(action.type==="read_verified_rx"){
+    var verified=TIMELINE.filter(function(r){return r.status==="doctor_verified";});
+    if(verified.length)listenVerified(verified[verified.length-1].transcript_id);
+  }
+  if(action.type==="ask_timeline"){document.getElementById("timelineCol").scrollIntoView({behavior:"smooth"});}
+  if(action.type==="switch_language"&&action.language)setLanguage(action.language);
+}
+async function loadClinicalBrief(){
+  if(!requirePatient())return;
+  document.getElementById("voiceQuery").value="";
+  var res=await fetch("/api/voice/brief/"+encodeURIComponent(PATIENT_ID)+"?language="+encodeURIComponent(LANGUAGE));
+  var d=await res.json();
+  if(!res.ok){document.getElementById("voiceOut").textContent=d.detail||"Brief unavailable";return;}
+  renderVoiceResult(d);
+}
+async function submitVoiceQuery(text){
+  if(!requirePatient())return;
+  var q=(text||document.getElementById("voiceQuery").value||"").trim();
+  if(!q)return;
+  document.getElementById("voiceQuery").value=q;
+  var res=await fetch("/api/voice/query",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({patient_id:PATIENT_ID,query_text:q,language:LANGUAGE})});
+  var d=await res.json();
+  if(!res.ok){document.getElementById("voiceOut").textContent=d.detail||"Query failed";return;}
+  renderVoiceResult(d);
+}
+function runDemoChip(text){document.getElementById("voiceQuery").value=text;submitVoiceQuery(text);}
+function setupSpeech(){
+  var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR)return;
+  recognition=new SR();
+  recognition.interimResults=false;
+  recognition.continuous=false;
+  recognition.onresult=function(ev){
+    var said=ev.results[0][0].transcript;
+    document.getElementById("voiceQuery").value=said;
+    submitVoiceQuery(said);
+  };
+  recognition.onend=function(){listening=false;document.getElementById("pttBtn").classList.remove("hot");document.getElementById("pttBtn").textContent="Hold to talk";};
+}
+function setAudioStatus(msg){
+  var el=document.getElementById("audioStatus");
+  if(el)el.textContent=msg;
+}
+function unlockAudio(){
+  if(window.speechSynthesis){
+    try{window.speechSynthesis.resume();}catch(e){}
+    if(!VOICES_READY){
+      try{window.speechSynthesis.getVoices();}catch(e){}
+    }
+  }
+  if(AUDIO_UNLOCKED)return;
+  var unlocker=document.getElementById("voiceUnlock");
+  if(!unlocker)return;
+  try{
+    unlocker.muted=true;
+    var playAttempt=unlocker.play();
+    if(playAttempt&&playAttempt.then){
+      playAttempt.then(function(){
+        try{unlocker.pause();unlocker.currentTime=0;}catch(e){}
+        AUDIO_UNLOCKED=true;
+      }).catch(function(){});
+    }else{
+      AUDIO_UNLOCKED=true;
+    }
+  }catch(e){}
+}
+var FEMALE_VOICE_HINTS=["neerja","heera","swara","shruti","kalpana","zira","samantha","victoria","priya","female","woman"];
+var MALE_VOICE_HINTS=["david","ravi","mark","prabhat","madhur","mohan","male"];
+function voiceLabel(v){return String((v&&v.name)||"").toLowerCase();}
+function nameHasHint(name, hints){
+  for(var i=0;i<hints.length;i++){if(name.indexOf(hints[i])>=0)return true;}
+  return false;
+}
+function scoreVoice(v, lang){
+  var want=String(lang||"en-IN").toLowerCase();
+  var prefix=want.split("-")[0];
+  var vlang=String((v&&v.lang)||"").toLowerCase();
+  var name=voiceLabel(v);
+  var score=0;
+  if(vlang===want)score+=100;
+  else if(vlang.indexOf(prefix)===0)score+=60;
+  else if(vlang.indexOf("en-in")===0||vlang.indexOf("hi")===0||vlang.indexOf("te")===0)score+=20;
+  if(nameHasHint(name, FEMALE_VOICE_HINTS))score+=30;
+  if(nameHasHint(name, MALE_VOICE_HINTS))score-=25;
+  if(v&&v.default)score+=1;
+  return score;
+}
+function pickVoice(voices, lang){
+  voices=voices||[];
+  var best=null, bestScore=-999, i, score;
+  for(i=0;i<voices.length;i++){
+    score=scoreVoice(voices[i], lang);
+    if(score>bestScore){bestScore=score;best=voices[i];}
+  }
+  return best;
+}
+function loadVoices(cb){
+  var synth=window.speechSynthesis;
+  if(!synth){cb([]);return;}
+  var voices=synth.getVoices()||[];
+  if(voices.length){VOICES_READY=true;cb(voices);return;}
+  var done=false;
+  synth.onvoiceschanged=function(){
+    if(done)return;
+    done=true;VOICES_READY=true;
+    cb(synth.getVoices()||[]);
+  };
+  setTimeout(function(){if(!done){done=true;cb(synth.getVoices()||[]);}},500);
+}
+function speakBrowser(text){
+  var synth=window.speechSynthesis;
+  if(!synth){setAudioStatus("Speech playback unavailable — tap Replay audio");return;}
+  function utter(voices){
+    var u=new SpeechSynthesisUtterance(text);
+    var voice=pickVoice(voices, LANGUAGE);
+    if(voice){u.voice=voice;u.lang=voice.lang||"en-US";}
+    u.onstart=function(){setAudioStatus("Speaking…");};
+    u.onend=function(){setAudioStatus("Ready");};
+    u.onerror=function(){setAudioStatus("Tap Replay audio 🔊 to hear the answer");};
+    synth.speak(u);
+    try{synth.resume();}catch(e){}
+  }
+  function start(){loadVoices(utter);}
+  if(synth.speaking||synth.pending){
+    try{synth.cancel();}catch(e){}
+    setTimeout(start,80);
+  }else{
+    start();
+  }
+}
+async function playServerAudio(blob){
+  var player=document.getElementById("voicePlayer");
+  if(!player)return false;
+  if(LAST_AUDIO_URL){try{URL.revokeObjectURL(LAST_AUDIO_URL);}catch(e){}}
+  LAST_AUDIO_URL=URL.createObjectURL(blob);
+  player.src=LAST_AUDIO_URL;
+  player.muted=false;
+  player.onended=function(){setAudioStatus("Ready");};
+  try{
+    await player.play();
+    setAudioStatus("Speaking…");
+    return true;
+  }catch(e){
+    setAudioStatus("Tap Replay audio 🔊 to hear the answer");
+    return false;
+  }
+}
+async function speakText(text){
+  if(!text)return;
+  LAST_SPOKEN_TEXT=text;
+  var player=document.getElementById("voicePlayer");
+  if(player){try{player.pause();}catch(e){}}
+  if(window.speechSynthesis){try{window.speechSynthesis.cancel();}catch(e){}}
+  setAudioStatus("Preparing audio…");
+  try{
+    var res=await fetch("/api/voice/tts",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text:text,language:LANGUAGE})});
+    var ctype=res.headers.get("content-type")||"";
+    if(res.ok && ctype.indexOf("audio")>=0){
+      var blob=await res.blob();
+      var played=await playServerAudio(blob);
+      if(played)return;
+      speakBrowser(text);
+      return;
+    }
+  }catch(e){}
+  speakBrowser(text);
+}
+function replayAudio(){
+  unlockAudio();
+  var player=document.getElementById("voicePlayer");
+  if(player && player.src){
+    try{player.pause();player.currentTime=0;}catch(e){}
+    player.play().then(function(){setAudioStatus("Speaking…");}).catch(function(){
+      setAudioStatus("Tap Replay audio 🔊 to hear the answer");
+      if(LAST_SPOKEN_TEXT)speakBrowser(LAST_SPOKEN_TEXT);
+    });
+    return;
+  }
+  if(LAST_SPOKEN_TEXT)speakText(LAST_SPOKEN_TEXT);
+}
+function startTalk(){
+  unlockAudio();
+  if(!recognition)setupSpeech();
+  if(!recognition){alert("Browser speech recognition is not available. Type the query instead.");return;}
+  recognition.lang=LANGUAGE;
+  listening=true;
+  document.getElementById("pttBtn").classList.add("hot");
+  document.getElementById("pttBtn").textContent="Listening…";
+  try{recognition.start();}catch(e){}
+}
+function stopTalk(){if(recognition&&listening){try{recognition.stop();}catch(e){}}}
+function listenVerified(tid){
+  unlockAudio();
+  var rx=TIMELINE.filter(function(r){return r.transcript_id===tid;})[0];
+  if(!rx)return;
+  highlightCitations([tid]);
+  var bits=(rx.medications||[]).map(function(m){return (m.drug_name||"medicine")+" "+(m.strength||"strength pending")+" "+(m.frequency||"");});
+  speakText("Doctor verified prescription dated "+(rx.prescription_date||"")+": "+bits.join(". "));
+}
+async function runExtract(useSample){
+  var fd=new FormData();
+  if(useSample){fd.append("use_sample","true");}
+  else{var f=document.getElementById("rxFile").files[0];if(!f){alert("Select an image file");return;}fd.append("file",f);}
+  fd.append("bypass_cache",document.getElementById("bypass").checked?"true":"false");
+  if(PATIENT_ID)fd.append("patient_id",PATIENT_ID);
+  var res=await fetch("/api/extract",{method:"POST",body:fd});
+  CURRENT=await res.json();
+  if(!res.ok){alert(CURRENT.detail||"Extraction failed");return;}
+  if(CURRENT.active_transcript && CURRENT.active_transcript.medications){CURRENT.active_transcript=CURRENT.active_transcript.medications;}
+  renderAll();
+  if(PATIENT_ID)loadTimeline();
+}
+async function verifyMed(idx,str,act){
+  var res=await fetch("/api/verify",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({transcript_id:CURRENT.transcript_id,med_index:idx,strength:str,action:act})});
+  var d=await res.json();
+  CURRENT.active_transcript=d.active_transcript;
+  CURRENT.status=d.status;
+  CURRENT.audit_history=d.audit_history;
+  renderAll();
+  if(PATIENT_ID)loadTimeline();
+}
+function confBar(lbl,v){var p=Math.round((v||0)*100);var c=p<85?"bar low":"bar";return "<div>"+lbl+": <b>"+p+"%</b><div class=\""+c+"\"><div style=\"width:"+p+"%\"></div></div></div>";}
+function medList(payload){if(!payload)return [];if(Array.isArray(payload))return payload;return payload.medications||[];}
+function renderAll(){
+  if(!CURRENT)return;
+  var meds=medList(CURRENT.active_transcript);
+  var cc=CURRENT.cache_status==="cached"?"b-cached":"b-fresh";
+  var sc=CURRENT.status==="doctor_verified"?"b-ok":(CURRENT.status==="needs_verification"?"b-warn":"b-fresh");
+  document.getElementById("statusBadges").innerHTML="<span class=\"badge "+cc+"\">"+CURRENT.cache_badge+" ("+CURRENT.latency_ms+" ms)</span><span class=\"badge "+sc+"\">Status: "+CURRENT.status+"</span><span class=\"badge\" style=\"background:#334155\">dHash: "+CURRENT.perceptual_hash+" (dist="+CURRENT.hamming_distance+", hits="+CURRENT.hit_count+")</span><span class=\"badge\" style=\"background:#334155\">Model: "+CURRENT.model_version+"</span>";
+  document.getElementById("baseCol").innerHTML=(CURRENT.base_extraction||[]).map(function(m){return "<div class=\"card\"><div><b>"+m.drug_name+"</b> "+(m.strength?"— "+m.strength:"<span style=\"color:#f87171\">[MISSING DOSE]</span>")+"</div><div style=\"font-size:12px;color:#94a3b8;margin-top:4px\">Freq: "+(m.frequency||"—")+" · Dur: "+(m.duration||"—")+" · "+(m.source_region||"")+"</div><div class=\"conf-row\">"+confBar("Drug",m.drug_name_confidence)+confBar("Dose",m.strength_confidence)+confBar("Freq",m.frequency_confidence)+confBar("Dur",m.duration_confidence)+"</div></div>";}).join("");
+  document.getElementById("trayCol").innerHTML=meds.map(function(m){
+    var cls=m.doctor_verified?"card verified":(m.needs_verification?"card tray":"card");
+    var pk="";
+    if(m.needs_verification&&m.verification_reason==="multi_strength_picker_required"){
+      var opts=(m.strength_options&&m.strength_options.length)?m.strength_options:["1mg","2mg","3mg","4mg"];
+      pk="<div style=\"margin-top:8px;font-size:12px;color:#fde68a\"><b>High-Risk / Multi-Strength — NEVER GUESS. One-Tap Strength Picker:</b><br/>"+opts.map(function(o){return "<button class=\"pick\" onclick=\"verifyMed("+m.med_index+",'"+o+"','strength_picker_select')\">"+o+"</button>";}).join("")+"</div>";
+    }else if(m.needs_verification&&m.single_standard_strength&&m.suggested_strength){
+      pk="<div style=\"margin-top:8px;font-size:12px;color:#6ee7b7\"><b>Single Standard Indian Strength Auto-Suggest:</b> "+m.suggested_strength+" <button class=\"confirm\" onclick=\"verifyMed("+m.med_index+",'"+m.suggested_strength+"','verification_tray_confirm')\">One-Tap Confirm ("+m.suggested_strength+")</button></div>";
+    }else if(m.doctor_verified){
+      pk="<div style=\"margin-top:6px;font-size:12px;color:#86efac\"><b>Doctor Verified</b> (cached as active truth)</div>";
+    }
+    var listen=m.doctor_verified?"<button class=\"listen\" onclick=\"unlockAudio();speakText('"+String(m.drug_name||"").replace(/'/g,"")+" "+String(m.strength||"")+" "+String(m.frequency||"")+"')\">Listen</button>":"";
+    var bdg=m.needs_verification?"<span class=\"badge b-warn\">"+(m.verification_reason||"needs_verification")+"</span>":"<span class=\"badge b-ok\">"+(m.doctor_verified?"Verified":"Auto-Accepted")+"</span>";
+    return "<div class=\""+cls+"\"><div style=\"display:flex;justify-content:space-between;align-items:center\"><div><b>"+m.drug_name+"</b> <span style=\"color:#94a3b8;font-size:12px\">("+(m.generic_salt||"Salt unmapped")+")</span></div>"+bdg+"</div><div style=\"font-size:13px;margin-top:4px\">Strength: <b>"+(m.strength||"<span style=\"color:#fbbf24\">null (awaiting tap)</span>")+"</b> · Freq: "+(m.frequency||"—")+" · Dur: "+(m.duration||"—")+"</div><div class=\"conf-row\">"+confBar("Drug",m.drug_name_confidence)+confBar("Dose",m.strength_confidence)+confBar("Freq",m.frequency_confidence)+confBar("Dur",m.duration_confidence)+"</div>"+pk+listen+"</div>";
+  }).join("");
+  document.getElementById("typedCol").innerHTML="<table class=\"rx-table\"><thead><tr><th>#</th><th>Brand</th><th>Generic Salt</th><th>Strength</th><th>Freq</th><th>Duration</th><th>Source</th><th>Status</th></tr></thead><tbody>"+meds.map(function(m,i){return "<tr><td>"+(i+1)+"</td><td><b>"+m.drug_name+"</b></td><td>"+(m.generic_salt||"—")+"</td><td><b>"+(m.strength||"PENDING")+"</b></td><td>"+(m.frequency||"—")+"</td><td>"+(m.duration||"—")+"</td><td style=\"color:#94a3b8\">"+(m.source_region||"")+"</td><td>"+(m.doctor_verified?"Doctor Verified":(m.needs_verification?"Verification Tray":"AI Auto-Accepted"))+"</td></tr>";}).join("")+"</tbody></table>";
+  document.getElementById("auditCol").innerHTML="<b>Append-Only Audit History (Original Raw AI vs Doctor-Verified):</b>"+(CURRENT.audit_history||[]).map(function(a){return "<div style=\"margin-top:4px\">["+a.created_at+"] <b>"+a.actor_type+"</b> · <code>"+a.action+"</code> — "+a.diff_summary+"</div>";}).join("");
+}
+document.getElementById("pttBtn").addEventListener("mousedown",startTalk);
+document.getElementById("pttBtn").addEventListener("mouseup",stopTalk);
+document.getElementById("pttBtn").addEventListener("mouseleave",stopTalk);
+document.getElementById("pttBtn").addEventListener("touchstart",function(e){e.preventDefault();startTalk();});
+document.getElementById("pttBtn").addEventListener("touchend",function(e){e.preventDefault();stopTalk();});
+document.getElementById("voiceQuery").addEventListener("keydown",function(e){if(e.key==="Enter"){unlockAudio();submitVoiceQuery();}});
+document.addEventListener("pointerdown",unlockAudio,true);
+if(window.speechSynthesis){
+  window.speechSynthesis.onvoiceschanged=function(){VOICES_READY=true;};
+  try{window.speechSynthesis.getVoices();}catch(e){}
+}
+setupSpeech();
+</script>
+</body>
+</html>

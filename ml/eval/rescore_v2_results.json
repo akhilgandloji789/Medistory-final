@@ -1,0 +1,118 @@
+{
+  "records": 40,
+  "missing_cache": [],
+  "live_api_calls": 0,
+  "raw_gemini": {
+    "prescriptions_evaluated": 40,
+    "field_accuracy": {
+      "drug_name_pct": 72.4,
+      "drug_name_counts": "126/174",
+      "frequency_pct": null,
+      "frequency_counts": "0/0",
+      "duration_pct": null,
+      "duration_counts": "0/0",
+      "overall_pct": 66.1
+    },
+    "dose_present_vs_absent": {
+      "dose_present_accuracy_pct": 56.9,
+      "dose_present_counts": "33/58",
+      "dose_absent_null_abstention_pct": 61.2,
+      "dose_absent_counts": "71/116",
+      "dose_absent_hallucination_rate_pct": 38.8
+    },
+    "confidence_gating": {
+      "auto_accepted_precision_at_085_pct": 73.4,
+      "auto_accepted_counts": "69/94",
+      "verification_tray_routing_rate_pct": 51.0,
+      "verification_tray_counts": "98/192"
+    },
+    "drug_name_prf": {
+      "drug_name_accuracy_recall_pct": 72.4,
+      "drug_name_precision_pct": 64.6,
+      "drug_name_recall_pct": 71.3,
+      "drug_name_f1_pct": 67.8,
+      "matched_tp": 124,
+      "gt_medications": 174,
+      "predicted_medications": 192
+    },
+    "drug_name_prf_brand_stem": {
+      "drug_name_accuracy_recall_pct": 75.9,
+      "drug_name_precision_pct": 68.2,
+      "drug_name_recall_pct": 75.3,
+      "drug_name_f1_pct": 71.6,
+      "matched_tp": 131,
+      "gt_medications": 174,
+      "predicted_medications": 192
+    }
+  },
+  "gemini_plus_formulary_v2": {
+    "prescriptions_evaluated": 40,
+    "field_accuracy": {
+      "drug_name_pct": 72.4,
+      "drug_name_counts": "126/174",
+      "frequency_pct": null,
+      "frequency_counts": "0/0",
+      "duration_pct": null,
+      "duration_counts": "0/0",
+      "overall_pct": 66.1
+    },
+    "dose_present_vs_absent": {
+      "dose_present_accuracy_pct": 56.9,
+      "dose_present_counts": "33/58",
+      "dose_absent_null_abstention_pct": 61.2,
+      "dose_absent_counts": "71/116",
+      "dose_absent_hallucination_rate_pct": 38.8
+    },
+    "confidence_gating": {
+      "auto_accepted_precision_at_085_pct": 81.8,
+      "auto_accepted_counts": "45/55",
+      "verification_tray_routing_rate_pct": 71.4,
+      "verification_tray_counts": "137/192"
+    },
+    "drug_name_prf": {
+      "drug_name_accuracy_recall_pct": 72.4,
+      "drug_name_precision_pct": 64.6,
+      "drug_name_recall_pct": 71.3,
+      "drug_name_f1_pct": 67.8,
+      "matched_tp": 124,
+      "gt_medications": 174,
+      "predicted_medications": 192
+    },
+    "drug_name_prf_brand_stem": {
+      "drug_name_accuracy_recall_pct": 75.9,
+      "drug_name_precision_pct": 68.2,
+      "drug_name_recall_pct": 75.3,
+      "drug_name_f1_pct": 71.6,
+      "matched_tp": 131,
+      "gt_medications": 174,
+      "predicted_medications": 192
+    }
+  },
+  "renamed_drug_names": [
+    {
+      "id": "mirage_049",
+      "raw": "Esotrab - LS",
+      "snapped": "Esotab-LS"
+    },
+    {
+      "id": "mirage_068",
+      "raw": "Malacef OZ",
+      "snapped": "Mahacef-OZ"
+    },
+    {
+      "id": "mirage_021",
+      "raw": "Nervemax",
+      "snapped": "Nervmax"
+    },
+    {
+      "id": "mirage_021",
+      "raw": "Nervemax",
+      "snapped": "Nervmax"
+    },
+    {
+      "id": "mirage_098",
+      "raw": "Syp Ventolin",
+      "snapped": "Ventorlin"
+    }
+  ]
+}

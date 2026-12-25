@@ -1,0 +1,2194 @@
+{
+  "mode": "live",
+  "model": "gemini-3.5-flash-lite",
+  "endpoint": "google_ai_studio",
+  "dataset": "/workspace/medistory-ml/prepared/mirage_heldout_val.jsonl",
+  "prescriptions": 40,
+  "run_at": "2026-12-24 19:03 IST",
+  "api_calls": {
+    "live_api_calls": 39,
+    "served_from_disk_cache": 1,
+    "errors": 0,
+    "note": "Counts from the original live run; later re-scores read only eval/baseline_cache.json."
+  },
+  "latency": {
+    "avg_api_latency_ms": 4582.4,
+    "median_api_latency_ms": 3297.7
+  },
+  "raw_gemini": {
+    "prescriptions_evaluated": 40,
+    "field_accuracy": {
+      "drug_name_pct": 72.4,
+      "drug_name_counts": "126/174",
+      "frequency_pct": null,
+      "frequency_counts": "0/0",
+      "duration_pct": null,
+      "duration_counts": "0/0",
+      "overall_pct": 66.1
+    },
+    "dose_present_vs_absent": {
+      "dose_present_accuracy_pct": 56.9,
+      "dose_present_counts": "33/58",
+      "dose_absent_null_abstention_pct": 61.2,
+      "dose_absent_counts": "71/116",
+      "dose_absent_hallucination_rate_pct": 38.8
+    },
+    "confidence_gating": {
+      "auto_accepted_precision_at_085_pct": 73.4,
+      "auto_accepted_counts": "69/94",
+      "verification_tray_routing_rate_pct": 51.0,
+      "verification_tray_counts": "98/192"
+    },
+    "drug_name_prf": {
+      "drug_name_accuracy_recall_pct": 72.4,
+      "drug_name_precision_pct": 64.6,
+      "drug_name_recall_pct": 71.3,
+      "drug_name_f1_pct": 67.8,
+      "matched_tp": 124,
+      "gt_medications": 174,
+      "predicted_medications": 192
+    },
+    "frequency_reporting": {
+      "gt_medications_with_frequency": 0,
+      "predicted_medications_with_frequency": 173,
+      "predicted_medications_total": 192,
+      "note": "MIRAGE-100 held-out labels contain no frequency/duration ground truth, so frequency accuracy cannot be scored."
+    },
+    "drug_name_prf_brand_stem": {
+      "drug_name_accuracy_recall_pct": 75.9,
+      "drug_name_precision_pct": 68.2,
+      "drug_name_recall_pct": 75.3,
+      "drug_name_f1_pct": 71.6,
+      "matched_tp": 131,
+      "gt_medications": 174,
+      "predicted_medications": 192
+    }
+  },
+  "gemini_plus_formulary_snap": {
+    "prescriptions_evaluated": 40,
+    "field_accuracy": {
+      "drug_name_pct": 54.0,
+      "drug_name_counts": "94/174",
+      "frequency_pct": null,
+      "frequency_counts": "0/0",
+      "duration_pct": null,
+      "duration_counts": "0/0",
+      "overall_pct": 51.4
+    },
+    "dose_present_vs_absent": {
+      "dose_present_accuracy_pct": 25.9,
+      "dose_present_counts": "15/58",
+      "dose_absent_null_abstention_pct": 60.3,
+      "dose_absent_counts": "70/116",
+      "dose_absent_hallucination_rate_pct": 39.7
+    },
+    "confidence_gating": {
+      "auto_accepted_precision_at_085_pct": 64.5,
+      "auto_accepted_counts": "20/31",
+      "verification_tray_routing_rate_pct": 83.9,
+      "verification_tray_counts": "161/192"
+    },
+    "drug_name_prf": {
+      "drug_name_accuracy_recall_pct": 54.0,
+      "drug_name_precision_pct": 48.4,
+      "drug_name_recall_pct": 53.4,
+      "drug_name_f1_pct": 50.8,
+      "matched_tp": 93,
+      "gt_medications": 174,
+      "predicted_medications": 192
+    },
+    "frequency_reporting": {
+      "gt_medications_with_frequency": 0,
+      "predicted_medications_with_frequency": 173,
+      "predicted_medications_total": 192,
+      "note": "MIRAGE-100 held-out labels contain no frequency/duration ground truth, so frequency accuracy cannot be scored."
+    },
+    "drug_name_prf_brand_stem": {
+      "drug_name_accuracy_recall_pct": 67.2,
+      "drug_name_precision_pct": 60.9,
+      "drug_name_recall_pct": 67.2,
+      "drug_name_f1_pct": 63.9,
+      "matched_tp": 117,
+      "gt_medications": 174,
+      "predicted_medications": 192
+    }
+  },
+  "errors": [],
+  "analysis_notes": [
+    "Formulary snap effect on drug names: exact-string scoring gives 72.4% raw vs 54.0% snapped. Part of that drop is a scoring artifact: the matcher renames brands to canonical SKU names that carry dosage-form words (e.g. 'Cordarone' -> 'Cordarone Tablet'), which pushes the fuzzy score under the 78 threshold. With dosage-form words ignored, brand-stem accuracy is 75.9% raw vs 67.2% snapped.",
+    "The remaining gap comes from wrong snaps to similarly spelled but different SKUs, e.g. Rantac -> Antac Injection, Lumia -> Lumiart Syrup, Aqsusten -> Susten SR 300, Crocin -> Cyprocin Syrup, Betadine Gargle -> Betakind Gargle, Uprise-D3 -> Uprise-D3 7.5mg Injection, Allegra -> Allegra-M, Nexito -> Nexito 5. The matcher should keep the raw name unless the snap is near-exact, and should not pick a SKU whose strength or variant conflicts with the prescription.",
+    "Strength accuracy on dose-present lines is only counted when the drug name also matches, so it moves together with drug-name matching."
+  ],
+  "per_prescription": [
+    {
+      "id": "mirage_076",
+      "gt": [
+        "CALCIMAX",
+        "LUMIA 60K",
+        "ALTRADAY"
+      ],
+      "raw_pred": [
+        [
+          "Calcimax",
+          null
+        ],
+        [
+          "Lumia",
+          "60k unit"
+        ],
+        [
+          "Lumia",
+          "60k unit"
+        ],
+        [
+          "Altraday",
+          null
+        ]
+      ],
+      "snapped_pred": [
+        [
+          "Calcimax",
+          null
+        ],
+        [
+          "Lumiart Syrup",
+          "60k unit"
+        ],
+        [
+          "Lumiart Syrup",
+          "60k unit"
+        ],
+        [
+          "Altraday Capsule SR",
+          null
+        ]
+      ]
+    },
+    {
+      "id": "mirage_071",
+      "gt": [
+        "BUDAMATE INHALER",
+        "MONTAIR FX",
+        "LEVOLIN INHALER"
+      ],
+      "raw_pred": [
+        [
+          "Inh Budamate MDI",
+          "200mcg"
+        ],
+        [
+          "Tas Mountain",
+          "10mg"
+        ],
+        [
+          "Inh Levolin MDI",
+          null
+        ]
+      ],
+      "snapped_pred": [
+        [
+          "Inh Budamate MDI",
+          "200mcg"
+        ],
+        [
+          "Tas Mountain",
+          "10mg"
+        ],
+        [
+          "Inh Levolin MDI",
+          null
+        ]
+      ]
+    },
+    {
+      "id": "mirage_049",
+      "gt": [
+        "ESOTAB LS",
+        "ESOTAB 40MG",
+        "RANTAC 300MG",
+        "MUCAINE ORAL GEL"
+      ],
+      "raw_pred": [
+        [
+          "Esotrab - LS",
+          null
+        ],
+        [
+          "Esotrab Kang",
+          null
+        ],
+        [
+          "Rantac",
+          "300mg"
+        ],
+        [
+          "Mucaine Gel",
+          null
+        ]
+      ],
+      "snapped_pred": [
+        [
+          "Esotab-LS Capsule",
+          null
+        ],
+        [
+          "Esotrab Kang",
+          null
+        ],
+        [
+          "Antac Injection",
+          "300mg"
+        ],
+        [
+          "Mucaine Oral Gel",
+          null
+        ]
+      ]
+    },
+    {
+      "id": "mirage_038",
+      "gt": [
+        "MAXGALIN M"
+      ],
+      "raw_pred": [
+        [
+          "Maxgalin M",
+          "75mg"
+        ]
+      ],
+      "snapped_pred": [
+        [
+          "Maxgalin M 75 Capsule",
+          "75mg"
+        ]
+      ]
+    },
+    {
+      "id": "mirage_061",
+      "gt": [
+        "ECOSPRIN 75MG",
+        "UPRISE D3 60K",
+        "MAMA PROTINEX",
+        "DOXINATE-OD EC-",
+        "CANSOFT CL PESSARY",
+        "NOVACEF 250MG",
+        "MEFTAL SPAS",
+        "PANTOP D",
+        "AQSUSTEN 25MG"
+      ],
+      "raw_pred": [
+        [
+          "Shelcal HD",
+          null
+        ],
+        [
+          "Score Hb",
+          null
+        ],
+        [
+          "Ecosprin",
+          "75 mg"
+        ],
+        [
+          "Uprise D3",
+          "60 K"
+        ],
+        [
+          "Mama Protinex",
+          null
+        ],
+        [
+          "Doxinate OD",
+          "20 & 20"
+        ],
+        [
+          "Cansoft cl",
+          null
+        ],
+        [
+          "Novacef",
+          "250 mg"
+        ],
+        [
+          "Meftal Spas",
+          null
+        ],
+        [
+          "Pantop D",
+          "20 & 10"
+        ],
+        [
+          "Aqsusten",
+          "25 mg"
+        ]
+      ],
+      "snapped_pred": [
+        [
+          "Shelcal HD",
+          null
+        ],
+        [
+          "Score Hb",
+          null
+        ],
+        [
+          "Ecosprin 75 Tablet",
+          "75 mg"
+        ],
+        [
+          "Uprise-D3 7.5mg Injection",
+          "60 K"
+        ],
+        [
+          "Mama Protinex",
+          null
+        ],
+        [
+          "Doxinate OD Tablet",
+          "20 & 20"
+        ],
+        [
+          "Cansoft cl",
+          null
+        ],
+        [
+          "Novacef Syrup",
+          "250 mg"
+        ],
+        [
+          "Meftal-Spas Injection",
+          null
+        ],
+        [
+          "Pantop-D SR Capsule",
+          "20 & 10"
+        ],
+        [
+          "Susten SR 300 Tablet",
+          "25 mg"
+        ]
+      ]
+    },
+    {
+      "id": "mirage_080",
+      "gt": [
+        "LACTIFIBER",
+        "NEOPRIDE TOTAL",
+        "LOX 2 % JELLY"
+      ],
+      "raw_pred": [
+        [
+          "Lactifiber",
+          null
+        ],
+        [
+          "Cap Neopride Total",
+          null
+        ],
+        [
+          "Lox Jelly 2%",
+          "2%"
+        ]
+      ],
+      "snapped_pred": [
+        [
+          "Lactifiber  Syrup",
+          null
+        ],
+        [
+          "Neopride Total Capsule SR",
+          null
+        ],
+        [
+          "Lox Jelly 2%",
+          "2%"
+        ]
+      ]
+    },
+    {
+      "id": "mirage_094",
+      "gt": [
+        "2-PEN LB 15",
+        "CIPLOX D EYE/EAR DPS"
+      ],
+      "raw_pred": [
+        [
+          "Ciprox",
+          "500 mg"
+        ],
+        [
+          "SN. 15",
+          null
+        ],
+        [
+          "Pan D",
+          null
+        ]
+      ],
+      "snapped_pred": [
+        [
+          "Cipron Syrup",
+          "500 mg"
+        ],
+        [
+          "SN 15 Tablet",
+          null
+        ],
+        [
+          "Pan-D Capsule PR",
+          null
+        ]
+      ]
+    },
+    {
+      "id": "mirage_025",
+      "gt": [
+        "ALLEGRA 120MG",
+        "AMBROLITE S",
+        "AZITHRAL 500MG",
+        "PEGURA"
+      ],
+      "raw_pred": [
+        [
+          "Allegra",
+          "120 mg"
+        ],
+        [
+          "Ambrolite S",
+          "30 mg + 50 mg + 1.25 mg + 0.5 mg"
+        ],
+        [
+          "Azithral",
+          "500 mg"
+        ],
+        [
+          "Pegura-17g",
+          "17 gm"
+        ]
+      ],
+      "snapped_pred": [
+        [
+          "Allegra-M Tablet",
+          "120 mg"
+        ],
+        [
+          "Ambrolite D Syrup",
+          "30 mg + 50 mg + 1.25 mg + 0.5 mg"
+        ],
+        [
+          "Azithral Tablet",
+          "500 mg"
+        ],
+        [
+          "Pegura-17g",
+          "17 gm"
+        ]
+      ]
+    },
+    {
+      "id": "mirage_082",
+      "gt": [
+        "LANTUS",
+        "TRAJENTA 5MG",
+        "URIMAX 0.4MG",
+        "OLVANCE AM",
+        "VOLIX 0.3MG",
+        "NEXITO 10MG",
+        "MAXGALIN M",
+        "DONEP 5MG",
+        "PAN 40MG",
+        "TRIGABANTIN",
+        "GLUCONORM G2"
+      ],
+      "raw_pred": [
+        [
+          "Lantus Solostar",
+          null
+        ],
+        [
+          "Gluconorm G2",
+          "G2"
+        ],
+        [
+          "Trajenta",
+          "5mg"
+        ],
+        [
+          "Urimax",
+          "0.4mg"
+        ],
+        [
+          "Olvance AM",
+          "40/5"
+        ],
+        [
+          "Volix",
+          "0.3mg"
+        ],
+        [
+          "Nexito",
+          "10mg"
+        ],
+        [
+          "Maxgalin M75",
+          "M75"
+        ],
+        [
+          "Donep",
+          "5mg"
+        ],
+        [
+          "Pantocid",
+          "40mg"
+        ],
+        [
+          "Pregabalin",
+          "150mg"
+        ]
+      ],
+      "snapped_pred": [
+        [
+          "Lantus Solostar",
+          null
+        ],
+        [
+          "Gluconorm G2 Tablet PR",
+          "G2"
+        ],
+        [
+          "Trajenta 5mg Tablet",
+          "5mg"
+        ],
+        [
+          "Urimax F Capsule MR",
+          "0.4mg"
+        ],
+        [
+          "Olvance-AM 20 Tablet",
+          "40/5"
+        ],
+        [
+          "Volix",
+          "0.3mg"
+        ],
+        [
+          "Nexito 5 Tablet",
+          "10mg"
+        ],
+        [
+          "Maxgalin M 75 Capsule",
+          "M75"
+        ],
+        [
+          "Donep-M Tablet",
+          "5mg"
+        ],
+        [
+          "Pantocid Tablet",
+          "40mg"
+        ],
+        [
+          "Pregabalin",
+          "150mg"
+        ]
+      ]
+    },
+    {
+      "id": "mirage_032",
+      "gt": [
+        "FOLITRAX 10MG",
+        "FOLVITE 5MG",
+        "DEPOMEDROL 80MG"
+      ],
+      "raw_pred": [
+        [
+          "Foltrex",
+          "10 mg"
+        ],
+        [
+          "Folvite",
+          "5 mg"
+        ],
+        [
+          "Depomedrol",
+          "80 mg"
+        ]
+      ],
+      "snapped_pred": [
+        [
+          "Olrex Tablet",
+          "10 mg"
+        ],
+        [
+          "Folvite 5mg Tablet",
+          "5 mg"
+        ],
+        [
+          "Depo-Medrol 40mg Injection",
+          "80 mg"
+        ]
+      ]
+    },
+    {
+      "id": "mirage_087",
+      "gt": [
+        "AUGMENTIN 625MG",
+        "PAN DSR",
+        "SIGNOFLAM"
+      ],
+      "raw_pred": [
+        [
+          "Augmentin",
+          "625mg"
+        ],
+        [
+          "Pan-DS",
+          null
+        ],
+        [
+          "Signoflam",
+          "1 tab"
+        ],
+        [
+          "Daily dressing",
+          null
+        ]
+      ],
+      "snapped_pred": [
+        [
+          "Augmentin ES Oral Suspension",
+          "625mg"
+        ],
+        [
+          "Pan-D Capsule PR",
+          null
+        ],
+        [
+          "Signoflam Tablet",
+          "1 tab"
+        ],
+        [
+          "Daily dressing",
+          null
+        ]
+      ]
+    },
+    {
+      "id": "mirage_072",
+      "gt": [
+        "RIFAGUT 400MG",
+        "REKOOL-L",
+        "ENZISPOR",
+        "MEVA-C"
+      ],
+      "raw_pred": [
+        [
+          "Rifagut",
+          "400 mg"
+        ],
+        [
+          "Rekool-L",
+          null
+        ],
+        [
+          "ENZISPOR",
+          null
+        ],
+        [
+          "MEVA - C",
+          null
+        ]
+      ],
+      "snapped_pred": [
+        [
+          "Rifagut Tablet",
+          "400 mg"
+        ],
+        [
+          "Rekool-L Tablet SR",
+          null
+        ],
+        [
+          "ENZISPOR",
+          null
+        ],
+        [
+          "Meva-C Capsule",
+          null
+        ]
+      ]
+    },
+    {
+      "id": "mirage_026",
+      "gt": [
+        "PAN 40MG",
+        "EMESET",
+        "PAN DSR",
+        "EMESET-MD",
+        "ZITEN 20MG",
+        "GLYCOMET GP2",
+        "COVERSYL 4MG",
+        "ECOSPRIN-AV 75MG",
+        "LONAZEP MD 0.5MG",
+        "ATEN 50MG"
+      ],
+      "raw_pred": [
+        [
+          "Inj. Pan",
+          "40 mg"
+        ],
+        [
+          "Inj. Emeset",
+          null
+        ],
+        [
+          "Cap. Pan DSR",
+          null
+        ],
+        [
+          "Tab. Emeset MD",
+          "4 mg"
+        ],
+        [
+          "Tab. Riten",
+          "20 mg"
+        ],
+        [
+          "Glycomet GP",
+          null
+        ],
+        [
+          "Tab. Coversyl Plus",
+          null
+        ],
+        [
+          "Cap. Ecosprin AV",
+          "75 mg"
+        ],
+        [
+          "Tab. Lonazep MD",
+          "0.5 mg"
+        ],
+        [
+          "Tab. Aten",
+          "50 mg"
+        ]
+      ],
+      "snapped_pred": [
+        [
+          "Inj. Pan",
+          "40 mg"
+        ],
+        [
+          "Inj. Emeset",
+          null
+        ],
+        [
+          "Cap. Pan DSR",
+          null
+        ],
+        [
+          "Tab. Emeset MD",
+          "4 mg"
+        ],
+        [
+          "Tab. Riten",
+          "20 mg"
+        ],
+        [
+          "Glycomet-GP 1 Tablet PR",
+          null
+        ],
+        [
+          "Coversyl Plus  Tablet",
+          null
+        ],
+        [
+          "Cap. Ecosprin AV",
+          "75 mg"
+        ],
+        [
+          "Tab. Lonazep MD",
+          "0.5 mg"
+        ],
+        [
+          "Tab. Aten",
+          "50 mg"
+        ]
+      ]
+    },
+    {
+      "id": "mirage_068",
+      "gt": [
+        "TT",
+        "MAHACEF-OZ",
+        "GUTBILAC",
+        "VOMIS 4MG",
+        "SPASRINE",
+        "ENERZAL",
+        "REDOTIL"
+      ],
+      "raw_pred": [
+        [
+          "Malacef OZ",
+          null
+        ],
+        [
+          "Gulbilee",
+          null
+        ],
+        [
+          "Moflud",
+          null
+        ],
+        [
+          "Nomisa",
+          "4 mg"
+        ],
+        [
+          "Spasmin",
+          null
+        ],
+        [
+          "Energen powder",
+          null
+        ],
+        [
+          "Ridetril",
+          null
+        ]
+      ],
+      "snapped_pred": [
+        [
+          "Mahacef-OZ Tablet",
+          null
+        ],
+        [
+          "Gulbilee",
+          null
+        ],
+        [
+          "Molflu Capsule",
+          null
+        ],
+        [
+          "Nomisa",
+          "4 mg"
+        ],
+        [
+          "Spasmid  Tablet",
+          null
+        ],
+        [
+          "Energen powder",
+          null
+        ],
+        [
+          "Ridetril",
+          null
+        ]
+      ]
+    },
+    {
+      "id": "mirage_021",
+      "gt": [
+        "NERVMAX",
+        "SUPRACAL PRO",
+        "UPRISE D3 60K",
+        "PANTOCID-L",
+        "FLEXON -MR"
+      ],
+      "raw_pred": [
+        [
+          "Nervemax",
+          null
+        ],
+        [
+          "Supracal-Pro",
+          null
+        ],
+        [
+          "Uprise-D3",
+          "60K"
+        ],
+        [
+          "Pantocid-L",
+          null
+        ],
+        [
+          "Flexon-MR",
+          null
+        ],
+        [
+          "Nervemax",
+          null
+        ],
+        [
+          "Supracal Pro",
+          null
+        ],
+        [
+          "Uprise-D3",
+          "60K"
+        ],
+        [
+          "Ferotroid-L",
+          null
+        ],
+        [
+          "Flexon-MR",
+          null
+        ]
+      ],
+      "snapped_pred": [
+        [
+          "Nervmax Capsule",
+          null
+        ],
+        [
+          "Supracal-Pro",
+          null
+        ],
+        [
+          "Uprise-D3 7.5mg Injection",
+          "60K"
+        ],
+        [
+          "Pantocid L  Capsule SR",
+          null
+        ],
+        [
+          "Flexon Suspension",
+          null
+        ],
+        [
+          "Nervmax Capsule",
+          null
+        ],
+        [
+          "Supracal Pro",
+          null
+        ],
+        [
+          "Uprise-D3 7.5mg Injection",
+          "60K"
+        ],
+        [
+          "Ferotroid-L",
+          null
+        ],
+        [
+          "Flexon Suspension",
+          null
+        ]
+      ]
+    },
+    {
+      "id": "mirage_043",
+      "gt": [
+        "FEFOL Z",
+        "ARGIPRIME",
+        "CLEXANE",
+        "THYROX 50MCG",
+        "UPRISE D3 60K",
+        "NUTRIX WHEY PROTEIN",
+        "ASTYMIN M FORTE",
+        "EVION 400MG",
+        "SHELCAL-HD",
+        "THREPTIN BISCUITS",
+        "BETNESOL"
+      ],
+      "raw_pred": [
+        [
+          "Capsule Fefol Z",
+          null
+        ],
+        [
+          "Sachet Argiprime",
+          null
+        ],
+        [
+          "Injection Clexane",
+          "40 mg"
+        ],
+        [
+          "Tablet Thyrox",
+          "50 mcg"
+        ],
+        [
+          "Capsule Uprise D3",
+          "60 K"
+        ],
+        [
+          "Powder Nutrix whey protein",
+          null
+        ],
+        [
+          "Capsule Evion",
+          "400 mg"
+        ],
+        [
+          "Tablet Astymin M Forte",
+          null
+        ],
+        [
+          "Tablet Shelcal HD",
+          null
+        ],
+        [
+          "Threptin Biscuits",
+          null
+        ],
+        [
+          "Inj Betnesol",
+          "12 mg"
+        ]
+      ],
+      "snapped_pred": [
+        [
+          "Capsule Fefol Z",
+          null
+        ],
+        [
+          "Sachet Argiprime",
+          null
+        ],
+        [
+          "Clexane 20mg Injection",
+          "40 mg"
+        ],
+        [
+          "Throx Suspension",
+          "50 mcg"
+        ],
+        [
+          "Uprise-D3 7.5mg Injection",
+          "60 K"
+        ],
+        [
+          "Powder Nutrix whey protein",
+          null
+        ],
+        [
+          "Evon Syrup",
+          "400 mg"
+        ],
+        [
+          "Tablet Astymin M Forte",
+          null
+        ],
+        [
+          "Tablet Shelcal HD",
+          null
+        ],
+        [
+          "Threptin Biscuits",
+          null
+        ],
+        [
+          "Betnesol Tablet",
+          "12 mg"
+        ]
+      ]
+    },
+    {
+      "id": "mirage_085",
+      "gt": [
+        "ALUPECTIN DGL SUSP 100",
+        "FLUCOS 150MG",
+        "CANDIDERMA PLUS CRM"
+      ],
+      "raw_pred": [
+        [
+          "Crocin",
+          "500 mg"
+        ],
+        [
+          "Flucos",
+          "150 mg"
+        ],
+        [
+          "Candiderma Ointment",
+          null
+        ]
+      ],
+      "snapped_pred": [
+        [
+          "Cyprocin Syrup",
+          "500 mg"
+        ],
+        [
+          "Flucodus Tablet",
+          "150 mg"
+        ],
+        [
+          "Ariderm Ointment",
+          null
+        ]
+      ]
+    },
+    {
+      "id": "mirage_097",
+      "gt": [
+        "1-AL AX 3",
+        "1 AL AX"
+      ],
+      "raw_pred": [
+        [
+          "OPV",
+          null
+        ],
+        [
+          "Pentaxim",
+          null
+        ],
+        [
+          "Rotarix",
+          null
+        ],
+        [
+          "PCM Drops",
+          "100mg/ml"
+        ]
+      ],
+      "snapped_pred": [
+        [
+          "OPV",
+          null
+        ],
+        [
+          "Pentaxim",
+          null
+        ],
+        [
+          "Rotarix",
+          null
+        ],
+        [
+          "PUC Oral Drops",
+          "100mg/ml"
+        ]
+      ]
+    },
+    {
+      "id": "mirage_010",
+      "gt": [
+        "CROCIN DS SUSP",
+        "MEFTAL P",
+        "ALLEGRA",
+        "AMBROLITE-S",
+        "NASIVION PAED N-DPS"
+      ],
+      "raw_pred": [
+        [
+          "Crocin DS",
+          "240 MG"
+        ],
+        [
+          "Meftal P",
+          "100 MG"
+        ],
+        [
+          "Allegra",
+          "30 MG"
+        ],
+        [
+          "Ambrolite S",
+          "30 MG + 50 MG + 1.25 MG + 0.5 MG"
+        ],
+        [
+          "Nasivion Paed Nasal",
+          "0.25 MG"
+        ]
+      ],
+      "snapped_pred": [
+        [
+          "Crocin DS",
+          "240 MG"
+        ],
+        [
+          "Meftal-P Suspension",
+          "100 MG"
+        ],
+        [
+          "Allegra-M Tablet",
+          "30 MG"
+        ],
+        [
+          "Ambrolite D Syrup",
+          "30 MG + 50 MG + 1.25 MG + 0.5 MG"
+        ],
+        [
+          "Nasivion Paed Nasal",
+          "0.25 MG"
+        ]
+      ]
+    },
+    {
+      "id": "mirage_015",
+      "gt": [
+        "LAXOPEG 17 GM SACH",
+        "BUDECORT 100 INHALER",
+        "MONTAIR 4MG",
+        "BEVON"
+      ],
+      "raw_pred": [
+        [
+          "Laxopeg Sachet",
+          "17 GM"
+        ],
+        [
+          "Inhaler Budecort Inhaler",
+          "100 mcg"
+        ],
+        [
+          "Tablet Montair",
+          "4 mg"
+        ],
+        [
+          "Syrup Bevon",
+          null
+        ]
+      ],
+      "snapped_pred": [
+        [
+          "Laxopeg Sachet",
+          "17 GM"
+        ],
+        [
+          "Inhaler Budecort Inhaler",
+          "100 mcg"
+        ],
+        [
+          "Mintair Tablet",
+          "4 mg"
+        ],
+        [
+          "Evon Syrup",
+          null
+        ]
+      ]
+    },
+    {
+      "id": "mirage_081",
+      "gt": [
+        "R-CINEX",
+        "BENADON 40MG",
+        "PANTOCID-L"
+      ],
+      "raw_pred": [
+        [
+          "Rcinex",
+          "600 + 300 + 100"
+        ],
+        [
+          "Benadon",
+          "40mg"
+        ],
+        [
+          "Pantocid-L",
+          null
+        ]
+      ],
+      "snapped_pred": [
+        [
+          "R-Cinex Capsule",
+          "600 + 300 + 100"
+        ],
+        [
+          "Benadon",
+          "40mg"
+        ],
+        [
+          "Pantocid L  Capsule SR",
+          null
+        ]
+      ]
+    },
+    {
+      "id": "mirage_046",
+      "gt": [
+        "PANTOCID-HP KIT"
+      ],
+      "raw_pred": [
+        [
+          "Pantocid HP Kit",
+          null
+        ]
+      ],
+      "snapped_pred": [
+        [
+          "Pantocid IT Capsule SR",
+          null
+        ]
+      ]
+    },
+    {
+      "id": "mirage_079",
+      "gt": [
+        "ALLEGRA"
+      ],
+      "raw_pred": [
+        [
+          "Sym Allegr",
+          "2mg"
+        ]
+      ],
+      "snapped_pred": [
+        [
+          "Sym Allegr",
+          "2mg"
+        ]
+      ]
+    },
+    {
+      "id": "mirage_062",
+      "gt": [
+        "ECOSPRIN 75MG",
+        "CLOPITAB 75MG",
+        "TONACT TG 10MG",
+        "STARPRESS XL 25MG",
+        "IVABRAD",
+        "THYROX 37.5MG",
+        "GLUCONORM SR 500MG"
+      ],
+      "raw_pred": [
+        [
+          "T. Ecosprin",
+          "75 mg"
+        ],
+        [
+          "T. Clopitab",
+          "75 mg"
+        ],
+        [
+          "T. Tonact TG",
+          "10 mg"
+        ],
+        [
+          "T. Starpress XL",
+          "25 mg"
+        ],
+        [
+          "T. Ivabrad",
+          "5 mg"
+        ],
+        [
+          "T. Thyrox",
+          "37.5 mg"
+        ],
+        [
+          "T. Gluconorm SR",
+          "500 mg"
+        ]
+      ],
+      "snapped_pred": [
+        [
+          "T. Ecosprin",
+          "75 mg"
+        ],
+        [
+          "Clopitab Tablet",
+          "75 mg"
+        ],
+        [
+          "Tonact-TG Tablet",
+          "10 mg"
+        ],
+        [
+          "T. Starpress XL",
+          "25 mg"
+        ],
+        [
+          "T. Ivabrad",
+          "5 mg"
+        ],
+        [
+          "T. Thyrox",
+          "37.5 mg"
+        ],
+        [
+          "T. Gluconorm SR",
+          "500 mg"
+        ]
+      ]
+    },
+    {
+      "id": "mirage_098",
+      "gt": [
+        "RANTAC",
+        "AUGMENTIN DDS",
+        "VENTORLIN",
+        "LEVOLIN",
+        "CROCIN SUSP"
+      ],
+      "raw_pred": [
+        [
+          "Syp Rantac",
+          "75mg/5ml"
+        ],
+        [
+          "Syp Crocin",
+          "120mg/5ml"
+        ],
+        [
+          "Syp Augmentin DDS",
+          "457mg/5ml"
+        ],
+        [
+          "Syp Ventolin",
+          null
+        ],
+        [
+          "Levolin Respules",
+          "0.63mg"
+        ]
+      ],
+      "snapped_pred": [
+        [
+          "Antac Injection",
+          "75mg/5ml"
+        ],
+        [
+          "Cyprocin Syrup",
+          "120mg/5ml"
+        ],
+        [
+          "Augmentin DDS Suspension",
+          "457mg/5ml"
+        ],
+        [
+          "Ventorlin Syrup",
+          null
+        ],
+        [
+          "Levolin 0.63mg Respules",
+          "0.63mg"
+        ]
+      ]
+    },
+    {
+      "id": "mirage_058",
+      "gt": [
+        "CROCIN",
+        "CELIN",
+        "BIFILAC HP",
+        "ONDEM"
+      ],
+      "raw_pred": [
+        [
+          "Crocin",
+          "2 tabs"
+        ],
+        [
+          "Celin",
+          "500 mg"
+        ],
+        [
+          "Bifilac",
+          null
+        ],
+        [
+          "Ondem-MD",
+          null
+        ]
+      ],
+      "snapped_pred": [
+        [
+          "Cyprocin Syrup",
+          "2 tabs"
+        ],
+        [
+          "Clin Tablet",
+          "500 mg"
+        ],
+        [
+          "Zifilac Oral Suspension",
+          null
+        ],
+        [
+          "Ondem-MD 8 Tablet",
+          null
+        ]
+      ]
+    },
+    {
+      "id": "mirage_001",
+      "gt": [
+        "NEXITO 5MG",
+        "REJUNEX CD3"
+      ],
+      "raw_pred": [
+        [
+          "NEXITO",
+          "5 mg"
+        ],
+        [
+          "REJUNEX CD3",
+          null
+        ]
+      ],
+      "snapped_pred": [
+        [
+          "Nexito 5 Tablet",
+          "5 mg"
+        ],
+        [
+          "REJUNEX CD3",
+          null
+        ]
+      ]
+    },
+    {
+      "id": "mirage_050",
+      "gt": [
+        "DEPOMEDROL",
+        "FOLITRAX",
+        "FOLVITE 5MG",
+        "ALTRADAY"
+      ],
+      "raw_pred": [
+        [
+          "Inj. Depomedrol",
+          "60 mg"
+        ],
+        [
+          "Tab. Folitrax",
+          "10 mg"
+        ],
+        [
+          "Tab. Folvite",
+          "5 mg"
+        ],
+        [
+          "Cap. Altraday",
+          null
+        ]
+      ],
+      "snapped_pred": [
+        [
+          "Inj. Depomedrol",
+          "60 mg"
+        ],
+        [
+          "Tab. Folitrax",
+          "10 mg"
+        ],
+        [
+          "Tab. Folvite",
+          "5 mg"
+        ],
+        [
+          "Cap. Altraday",
+          null
+        ]
+      ]
+    },
+    {
+      "id": "mirage_051",
+      "gt": [
+        "DYNAPRESS 0.4MG",
+        "MONTAIR FX",
+        "AMTAS 5MG",
+        "PANSEC",
+        "ZORYL M 1MG",
+        "FORACORT O-INH",
+        "MEGANEURON OD PLUS"
+      ],
+      "raw_pred": [
+        [
+          "Dynapres",
+          "0.4 mg"
+        ],
+        [
+          "Montair",
+          "10 mg"
+        ],
+        [
+          "Antar",
+          "5 mg"
+        ],
+        [
+          "Pansec",
+          "40 mg"
+        ],
+        [
+          "Zoryl M2",
+          null
+        ],
+        [
+          "Foracort Inhaler",
+          "200 mcg"
+        ],
+        [
+          "Meganeuron",
+          null
+        ]
+      ],
+      "snapped_pred": [
+        [
+          "Dynapres",
+          "0.4 mg"
+        ],
+        [
+          "Mintair Tablet",
+          "10 mg"
+        ],
+        [
+          "Antar",
+          "5 mg"
+        ],
+        [
+          "Pansec Tablet",
+          "40 mg"
+        ],
+        [
+          "Zoryl-M 2 Tablet PR",
+          null
+        ],
+        [
+          "Foracort 100 Inhaler",
+          "200 mcg"
+        ],
+        [
+          "Meganeuron Injection",
+          null
+        ]
+      ]
+    },
+    {
+      "id": "mirage_053",
+      "gt": [
+        "ENDUROX 500MG",
+        "RABESAG DSR",
+        "LIDOCAM",
+        "BETADINE",
+        "MONTAIR FX",
+        "ZINCOVIT"
+      ],
+      "raw_pred": [
+        [
+          "Tab Endurox",
+          "500 mg"
+        ],
+        [
+          "Cap Rabesag-DSR",
+          null
+        ],
+        [
+          "Tab Lidocam",
+          null
+        ],
+        [
+          "Betadine mouth gargle",
+          null
+        ],
+        [
+          "Tab Montair-LC",
+          null
+        ],
+        [
+          "Syp Zinconia",
+          null
+        ]
+      ],
+      "snapped_pred": [
+        [
+          "Nurox Injection",
+          "500 mg"
+        ],
+        [
+          "Rabesag-DSR Capsule",
+          null
+        ],
+        [
+          "Tab Lidocam",
+          null
+        ],
+        [
+          "Betadine mouth gargle",
+          null
+        ],
+        [
+          "Montair-LC Tablet",
+          null
+        ],
+        [
+          "Syp Zinconia",
+          null
+        ]
+      ]
+    },
+    {
+      "id": "mirage_041",
+      "gt": [
+        "AZEE 500MG",
+        "MONTAIR FX",
+        "DOLO 650MG"
+      ],
+      "raw_pred": [
+        [
+          "Azee",
+          "500 mg"
+        ],
+        [
+          "Montair FX",
+          null
+        ],
+        [
+          "Dolo",
+          "650 mg"
+        ],
+        [
+          "Warm Saline Gargle",
+          null
+        ]
+      ],
+      "snapped_pred": [
+        [
+          "Azee",
+          "500 mg"
+        ],
+        [
+          "Montair FX Tablet",
+          null
+        ],
+        [
+          "Dolo",
+          "650 mg"
+        ],
+        [
+          "Warm Saline Gargle",
+          null
+        ]
+      ]
+    },
+    {
+      "id": "mirage_029",
+      "gt": [
+        "NEXITO 10MG",
+        "LONAZEP-MD 0.25MG",
+        "BECOSULES-Z",
+        "FAMOCID 40MG",
+        "NAXDOM"
+      ],
+      "raw_pred": [
+        [
+          "Thyroxine",
+          "25 mcg"
+        ],
+        [
+          "Nexito",
+          "10 mg"
+        ],
+        [
+          "Maxdom",
+          null
+        ],
+        [
+          "Lonazep MD",
+          "0.25 mg"
+        ],
+        [
+          "Becosules Z",
+          null
+        ],
+        [
+          "Famocid",
+          "40 mg"
+        ]
+      ],
+      "snapped_pred": [
+        [
+          "Thyroxine",
+          "25 mcg"
+        ],
+        [
+          "Nexito 5 Tablet",
+          "10 mg"
+        ],
+        [
+          "Maxdro-M Tablet",
+          null
+        ],
+        [
+          "Lonazep 2mg Tablet MD",
+          "0.25 mg"
+        ],
+        [
+          "Becosules Z",
+          null
+        ],
+        [
+          "Amcid Syrup",
+          "40 mg"
+        ]
+      ]
+    },
+    {
+      "id": "mirage_024",
+      "gt": [
+        "SAAZ DS",
+        "FOLITRAX 15MG",
+        "FOLVITE 5MG"
+      ],
+      "raw_pred": [
+        [
+          "Tab. Sazo DS",
+          "1 gram"
+        ],
+        [
+          "Tab. Folitrax",
+          "15 mg"
+        ],
+        [
+          "Tab. Folvite",
+          "5 mg"
+        ],
+        [
+          "Rituximab",
+          "1 gram"
+        ]
+      ],
+      "snapped_pred": [
+        [
+          "Tab. Sazo DS",
+          "1 gram"
+        ],
+        [
+          "Tab. Folitrax",
+          "15 mg"
+        ],
+        [
+          "Tab. Folvite",
+          "5 mg"
+        ],
+        [
+          "Rituximab",
+          "1 gram"
+        ]
+      ]
+    },
+    {
+      "id": "mirage_056",
+      "gt": [
+        "ACE-PROXYVON",
+        "VOLITRA GEL"
+      ],
+      "raw_pred": [
+        [
+          "Aceclofenac",
+          null
+        ],
+        [
+          "Volini gel",
+          null
+        ],
+        [
+          "Supradyn",
+          null
+        ],
+        [
+          "Supradyn B12",
+          null
+        ]
+      ],
+      "snapped_pred": [
+        [
+          "Aceclofenac",
+          null
+        ],
+        [
+          "Vini Gel",
+          null
+        ],
+        [
+          "Supradyn",
+          null
+        ],
+        [
+          "Supradyn B12",
+          null
+        ]
+      ]
+    },
+    {
+      "id": "mirage_088",
+      "gt": [
+        "VOVERAN GEL",
+        "VERTIN 8MG",
+        "LUMIA 60K",
+        "GEMCAL",
+        "GABAPIN NT"
+      ],
+      "raw_pred": [
+        [
+          "Volini Emulgel",
+          null
+        ],
+        [
+          "Vertin",
+          null
+        ],
+        [
+          "Gabaneural",
+          null
+        ],
+        [
+          "Gabapin NT",
+          "100/10"
+        ]
+      ],
+      "snapped_pred": [
+        [
+          "Volini Emulgel",
+          null
+        ],
+        [
+          "Vertiron Tablet",
+          null
+        ],
+        [
+          "Gabaneural",
+          null
+        ],
+        [
+          "Gabapin NT Tablet",
+          "100/10"
+        ]
+      ]
+    },
+    {
+      "id": "mirage_009",
+      "gt": [
+        "AZITHRAL 500MG",
+        "SINAREST",
+        "COREX-DX",
+        "NEUROBION FORTE FILCOTAB"
+      ],
+      "raw_pred": [
+        [
+          "Azimal",
+          "500 mg"
+        ],
+        [
+          "Sinarest",
+          null
+        ],
+        [
+          "Ascoril Dx",
+          null
+        ]
+      ],
+      "snapped_pred": [
+        [
+          "Azital Suspension",
+          "500 mg"
+        ],
+        [
+          "Sinarest Syrup",
+          null
+        ],
+        [
+          "Oscoril D Syrup",
+          null
+        ]
+      ]
+    },
+    {
+      "id": "mirage_044",
+      "gt": [
+        "FOLVITE 5MG",
+        "VORICORT 200MG",
+        "NUTROLIN-B PLUS CAPS"
+      ],
+      "raw_pred": [
+        [
+          "Felut",
+          "5mg"
+        ],
+        [
+          "Vorrient",
+          "200mg"
+        ],
+        [
+          "Rasburicase",
+          null
+        ]
+      ],
+      "snapped_pred": [
+        [
+          "Felut",
+          "5mg"
+        ],
+        [
+          "Vorrient",
+          "200mg"
+        ],
+        [
+          "Rasburicase",
+          null
+        ]
+      ]
+    },
+    {
+      "id": "mirage_090",
+      "gt": [
+        "1- AL 5"
+      ],
+      "raw_pred": [
+        [
+          "Tab Biotin",
+          "5 mg"
+        ],
+        [
+          "Propyderm cream",
+          null
+        ],
+        [
+          "Propysalic lotion",
+          null
+        ],
+        [
+          "Fudic cream",
+          null
+        ]
+      ],
+      "snapped_pred": [
+        [
+          "Biotocin Injection",
+          "5 mg"
+        ],
+        [
+          "Propyderm Cream",
+          null
+        ],
+        [
+          "Propysalic  Lotion",
+          null
+        ],
+        [
+          "Fudic Cream",
+          null
+        ]
+      ]
+    },
+    {
+      "id": "mirage_002",
+      "gt": [
+        "CEPODEM XP 325MG",
+        "DOLO 650MG",
+        "MONTAIR FX",
+        "BETADINE"
+      ],
+      "raw_pred": [
+        [
+          "Cefodem XP",
+          "325 mg"
+        ],
+        [
+          "Dolo",
+          "650 mg"
+        ],
+        [
+          "Montair LC",
+          null
+        ],
+        [
+          "Betadine Gargle",
+          null
+        ]
+      ],
+      "snapped_pred": [
+        [
+          "Cefodem XP",
+          "325 mg"
+        ],
+        [
+          "Dolo",
+          "650 mg"
+        ],
+        [
+          "Montair-LC Tablet",
+          null
+        ],
+        [
+          "Betakind Gargle",
+          null
+        ]
+      ]
+    },
+    {
+      "id": "mirage_022",
+      "gt": [
+        "CORDARONE 200MG",
+        "ATARAX 25MG",
+        "OFLOX-OZ",
+        "VSL #3",
+        "ZEDOTT",
+        "BIO D3 MAX",
+        "DROTIN-M"
+      ],
+      "raw_pred": [
+        [
+          "Cordarone",
+          "200 mg"
+        ],
+        [
+          "Atarax",
+          "25 mg"
+        ],
+        [
+          "Oflos",
+          null
+        ],
+        [
+          "Vsl",
+          null
+        ],
+        [
+          "Zedott",
+          null
+        ],
+        [
+          "Bio D3 Max",
+          null
+        ],
+        [
+          "Drotin-M",
+          null
+        ]
+      ],
+      "snapped_pred": [
+        [
+          "Cordarone Tablet",
+          "200 mg"
+        ],
+        [
+          "Atarax Syrup",
+          "25 mg"
+        ],
+        [
+          "Oflosun Tablet",
+          null
+        ],
+        [
+          "Vsl",
+          null
+        ],
+        [
+          "Zedott",
+          null
+        ],
+        [
+          "Bio D3 Max",
+          null
+        ],
+        [
+          "Drotin-M Tablet",
+          null
+        ]
+      ]
+    }
+  ]
+}
