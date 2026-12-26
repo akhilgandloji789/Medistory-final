@@ -56,9 +56,13 @@ In `backend/.env`:
 
 ```bash
 RX_MODEL_URL=http://127.0.0.1:8090
+# or a temporary public HTTPS tunnel to the Colab/Kaggle GPU service
+# RX_MODEL_URL=https://<temporary-tunnel-host>
 # RX_MODEL_API_KEY=optional-shared-secret
 # RX_MODEL_TIMEOUT_SECONDS=120
 ```
+
+The backend client calls `POST /predict` with multipart field `file` and optional `X-API-Key`. Do not hardcode a tunnel URL in source: Colab/Kaggle public URLs change when the notebook restarts. Set `RX_MODEL_URL` in the backend environment only.
 
 Restart the backend, then run the frontend as usual (`frontend` on port 5173, backend on port 8000). Keep using the existing **Upload PDF / File** button.
 

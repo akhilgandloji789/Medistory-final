@@ -365,15 +365,19 @@ def test_client_posts_image_when_configured(monkeypatch):
         def json(self):
             return {"medications": [{"drug_name": "Dolo", "strength": None}]}
 
-    def fake_post(url, files=None, headers=None, timeout=None):
+    def fake_post(url, files=None, headers=None, timeout=None, follow_redirects=None):
         captured["url"] = url
         captured["files"] = files
+        captured["headers"] = headers
         captured["timeout"] = timeout
+        captured["follow_redirects"] = follow_redirects
         return FakeResponse()
 
     monkeypatch.setattr("app.services.rx_model_client.httpx.post", fake_post)
     payload = predict_prescription_image(b"fake-png", filename="rx.png")
     assert captured["url"] == "http://gpu.test:8090/predict"
+    assert "file" in captured["files"]
+    assert captured["follow_redirects"] is True
     assert payload["medications"][0]["strength"] is None
     get_settings.cache_clear()
 
