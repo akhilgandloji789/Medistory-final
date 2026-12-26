@@ -2,6 +2,8 @@
 
 Combined Medistory application: studio UI, FastAPI backend, voice pipeline, ML evaluation tools, and the Qwen prescription model.
 
+**New coding tools and AI agents:** start at [`docs/guide/00_START_HERE.md`](docs/guide/00_START_HERE.md) and [`AGENTS.md`](AGENTS.md). That guide describes every screen, control, architecture choice, and known gap from the current `main` code.
+
 ## Folder map
 
 | Path | What lives here |
