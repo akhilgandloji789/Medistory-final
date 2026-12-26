@@ -28,6 +28,11 @@ class Settings(BaseSettings):
     ELEVENLABS_API_KEY: str = ""
     ELEVENLABS_VOICE_ID: str = "21m00Tcm4TlvDq8ikWAM"
 
+    # Optional CUDA GPU prescription service. Empty keeps Gemini extraction.
+    RX_MODEL_URL: str = ""
+    RX_MODEL_API_KEY: str = ""
+    RX_MODEL_TIMEOUT_SECONDS: float = 120
+
     @property
     def cors_origin_list(self) -> list[str]:
         origins = [origin.strip() for origin in self.CORS_ORIGINS.split(",") if origin.strip()]

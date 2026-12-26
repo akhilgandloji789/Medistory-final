@@ -1,0 +1,5 @@
+# HTTP service extras. Install model/requirements.txt first (CUDA GPU required for real inference).
+fastapi>=0.115
+uvicorn>=0.32
+python-multipart>=0.0.9
+pillow>=10.0
