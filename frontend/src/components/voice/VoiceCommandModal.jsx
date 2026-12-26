@@ -199,7 +199,7 @@ export function VoiceCommandModal({
                     placeholder='Search page or say "open upload", "open anatomy"…'
                     aria-label="Search and ask by voice or text"
                     data-testid="voice-search-input"
-                    className="w-full min-h-[46px] rounded-xl border border-[#CFC7AB] bg-[#FFFFFF] pl-10 pr-4 text-sm text-[#11163A] placeholder:text-[#535775]/80 focus:border-[#1525A8] focus:outline-none focus:ring-2 focus:ring-[#1525A8]/25"
+                    className="w-full min-h-[46px] rounded-xl border border-[#CFC7AB] bg-[#FFFFFF] pl-10 pr-4 text-sm text-[#11163A] placeholder:text-[#535775] focus:border-[#1525A8] focus:outline-none focus:ring-2 focus:ring-[#1525A8]/25"
                   />
                 </div>
 

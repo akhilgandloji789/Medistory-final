@@ -93,7 +93,7 @@ export function ThemeProvider({ children }) {
     overlay.style.inset = '0'
     overlay.style.zIndex = '9999'
     overlay.style.pointerEvents = 'none'
-    overlay.style.backgroundColor = nextTheme === 'night' ? '#0D165E' : '#F6F2DF'
+    overlay.style.backgroundColor = nextTheme === 'night' ? '#0C0C0D' : '#F6F2DF'
     overlay.style.clipPath = `circle(0px at ${origin.x}px ${origin.y}px)`
     document.body.appendChild(overlay)
     fallbackOverlayRef.current = overlay
