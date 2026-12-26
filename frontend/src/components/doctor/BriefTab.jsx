@@ -32,11 +32,11 @@ export function BriefTab({
   facts = null,
   discrepancies = null,
   onRequestUpload = null,
+  onRequestCamera = null,
 }) {
   const [brief, setBrief] = useState(null)
   const [dossier, setDossier] = useState(null)
   const [fallbackOverview, setFallbackOverview] = useState(null)
-  const [fallbackDocuments, setFallbackDocuments] = useState(null)
   const [showDossier, setShowDossier] = useState(false)
   const [loading, setLoading] = useState(true)
   const [regenerating, setRegenerating] = useState(false)
@@ -54,20 +54,16 @@ export function BriefTab({
     setLoading(true)
     setError('')
     try {
-      const [res, dosRes, ovRes, docsRes] = await Promise.all([
+      const [res, dosRes, ovRes] = await Promise.all([
         apiRequest(`/patients/${patientId}/brief`),
         apiRequest(`/patients/${patientId}/dossier`).catch(() => null),
         needsFallbackOverview
           ? apiRequest(`/patients/${patientId}/overview`).catch(() => null)
           : Promise.resolve(null),
-        documents === null
-          ? apiRequest(`/patients/${patientId}/documents`).catch(() => null)
-          : Promise.resolve(null),
       ])
       setBrief(res)
       if (dosRes) setDossier(dosRes)
       if (ovRes) setFallbackOverview(ovRes)
-      if (docsRes) setFallbackDocuments(docsRes.items || [])
     } catch (err) {
       setError(err.message)
     } finally {
@@ -351,7 +347,7 @@ export function BriefTab({
       <div className="no-print">
         <AnatomyExplorer
           patient={patient || fallbackOverview?.patient || null}
-          documents={documents ?? fallbackDocuments}
+          documents={documents}
           processedCount={
             processedCount !== null
               ? processedCount
@@ -375,6 +371,7 @@ export function BriefTab({
           }
           onOpenDocument={onOpenDocument}
           onRequestUpload={onRequestUpload}
+          onRequestCamera={onRequestCamera}
         />
       </div>
 

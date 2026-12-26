@@ -1,9 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
+import { Camera } from 'lucide-react'
 import { AnatomyExplorer } from '../components/doctor/AnatomyExplorer'
 import { ReportCaptureBar } from '../components/upload/ReportCaptureBar'
 import { VoiceCommandBar } from '../components/voice/VoiceCommandBar'
 import { TwentySecondBrief } from '../components/doctor/TwentySecondBrief'
+import { CameraCaptureModal } from '../components/ui/CameraCaptureModal'
 import { useClinicalFocus } from '../context/ClinicalFocusContext'
+import { useOpenPatientScope } from '../hooks/useOpenPatientScope'
 import { buildOrganHotspots, hasProcessedReport } from '../lib/organHotspots'
 
 const FACTS = [
@@ -114,8 +117,10 @@ function fixtureSearch(query) {
 export function DemoWorkspacePage() {
   const [uploadNote, setUploadNote] = useState('')
   const [documents, setDocuments] = useState([])
+  const [cameraOpen, setCameraOpen] = useState(false)
   const processed = hasProcessedReport({ documents })
   const focus = useClinicalFocus()
+  useOpenPatientScope('demo-patient')
   const highlighted = useMemo(() => new Set(focus.highlightFactIds || []), [focus.highlightFactIds])
   const hotspots = useMemo(() => (processed ? buildOrganHotspots(FACTS) : []), [processed])
 
@@ -178,46 +183,64 @@ export function DemoWorkspacePage() {
           }}
         />
 
-        <div className="grid gap-5 lg:grid-cols-[minmax(18rem,22rem)_minmax(0,1fr)]">
-          <AnatomyExplorer
-            patient={{ full_name: 'Demo Patient', sex: 'Male' }}
-            documents={documents}
-            facts={processed ? FACTS : []}
-            onRequestUpload={() => document.getElementById('demo-unlock-upload')?.scrollIntoView({ behavior: 'smooth' })}
-          />
-          <section className="space-y-3">
-            <div className="daylight-card p-5">
-              <h2 className="font-display text-2xl">Prescription cards</h2>
-              {processed ? (
-                <ul className="mt-3 space-y-2">
-                  {FACTS.filter((fact) => fact.category === 'medication').map((fact) => (
-                    <li
-                      key={fact.id}
-                      data-testid={`rx-card-${fact.id}`}
-                      className={`rounded-[4px] px-3 py-2 hairline ${
-                        highlighted.has(fact.id) ? 'bg-highlight' : 'bg-parchment'
-                      }`}
-                    >
-                      <span className="font-semibold">{fact.name}</span> {fact.dosage} · {fact.event_date}
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="mt-3 text-sm text-muted-slate">
-                  Prescription cards appear after the first processed report.
-                </p>
-              )}
+        <AnatomyExplorer
+          patient={{ full_name: 'Demo Patient', sex: 'Male' }}
+          documents={documents}
+          facts={processed ? FACTS : []}
+          onRequestUpload={() => document.getElementById('demo-unlock-upload')?.scrollIntoView({ behavior: 'smooth' })}
+          onRequestCamera={() => setCameraOpen(true)}
+        />
+
+        <section className="grid gap-5 lg:grid-cols-2">
+          <div className="daylight-card p-5">
+            <h2 className="font-display text-2xl">Prescription cards</h2>
+            {processed ? (
+              <ul className="mt-3 space-y-2">
+                {FACTS.filter((fact) => fact.category === 'medication').map((fact) => (
+                  <li
+                    key={fact.id}
+                    data-testid={`rx-card-${fact.id}`}
+                    className={`rounded-[4px] px-3 py-2 hairline ${
+                      highlighted.has(fact.id) ? 'bg-highlight' : 'bg-parchment'
+                    }`}
+                  >
+                    <span className="font-semibold">{fact.name}</span> {fact.dosage} · {fact.event_date}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mt-3 text-sm text-muted-slate">
+                Prescription cards appear after the first processed report.
+              </p>
+            )}
+          </div>
+          <div className="daylight-card p-5">
+            <h2 className="font-display text-2xl">Upload report</h2>
+            <div className="mt-3 space-y-3" id="demo-unlock-upload">
+              <ReportCaptureBar onFiles={unlockAnatomy} />
+              <button
+                type="button"
+                onClick={() => setCameraOpen(true)}
+                data-cursor="Camera"
+                className="btn-ios-soft min-h-[44px]"
+              >
+                <Camera className="h-4 w-4" />
+                Camera Capture
+              </button>
             </div>
-            <div className="daylight-card p-5">
-              <h2 className="font-display text-2xl">Upload report</h2>
-              <div className="mt-3" id="demo-unlock-upload">
-                <ReportCaptureBar onFiles={unlockAnatomy} />
-              </div>
-              {uploadNote && <p className="mt-3 text-sm text-ink">{uploadNote}</p>}
-            </div>
-          </section>
-        </div>
+            {uploadNote && <p className="mt-3 text-sm text-ink">{uploadNote}</p>}
+          </div>
+        </section>
       </div>
+
+      <CameraCaptureModal
+        open={cameraOpen}
+        onClose={() => setCameraOpen(false)}
+        onCapture={(file) => unlockAnatomy([file])}
+        onFallbackUpload={() => document.querySelector('#demo-unlock-upload input[type="file"]')?.click()}
+        title="Capture Prescription or Report"
+        subtitle="Take a clear photo to attach to this demo patient record."
+      />
     </div>
   )
 }

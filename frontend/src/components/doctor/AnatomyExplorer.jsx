@@ -3,6 +3,7 @@ import {
   Activity,
   Bone,
   Brain,
+  Camera,
   Dumbbell,
   ExternalLink,
   FileUp,
@@ -148,6 +149,7 @@ export function AnatomyExplorer({
   processedCount = null,
   onOpenDocument = null,
   onRequestUpload = null,
+  onRequestCamera = null,
   headerExtra = null,
 }) {
   const readiness = useMemo(
@@ -303,30 +305,19 @@ export function AnatomyExplorer({
       <div className="grid lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-[#DCD5B9] min-w-0">
         {/* Left: Full 360° Interactive Three.js 3D Anatomy Viewport */}
         <div className="lg:col-span-6 p-4 sm:p-6 bg-[#F6F2DF]/75 flex flex-col justify-between gap-4 min-w-0">
-          {readiness.ready ? (
-            <Anatomy3DCanvas
-              gender={activeGender}
-              activeLayer={layer}
-              regionContexts={regionContexts}
-              selectedRegionId={selectedRegionId}
-              onSelectRegion={(regionId, sub) => {
-                setSelectedRegionId(regionId)
-                if (sub) setActiveSubstructure(sub)
-              }}
-              onHoverSubstructure={(sub) => {
-                if (sub) setActiveSubstructure(sub)
-              }}
-            />
-          ) : (
-            <div
-              data-testid="anatomy-locked"
-              className="flex min-h-[280px] items-center justify-center rounded-2xl border border-dashed border-[#DCD5B9] bg-[#FFFDF5] px-6 text-center"
-            >
-              <p className="max-w-sm text-sm text-[#535775]">
-                Living Anatomy appears after at least one report reaches processing_status done.
-              </p>
-            </div>
-          )}
+          <Anatomy3DCanvas
+            gender={activeGender}
+            activeLayer={layer}
+            regionContexts={regionContexts}
+            selectedRegionId={selectedRegionId}
+            onSelectRegion={(regionId, sub) => {
+              setSelectedRegionId(regionId)
+              if (sub) setActiveSubstructure(sub)
+            }}
+            onHoverSubstructure={(sub) => {
+              if (sub) setActiveSubstructure(sub)
+            }}
+          />
 
           {/* Compact Color-Coded Real-Data Legend */}
           <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-[11px] font-medium text-[#535775]">
@@ -405,12 +396,12 @@ export function AnatomyExplorer({
                   <p className="text-[11px] text-[#535775] leading-snug">
                     {readiness.pendingCount > 0
                       ? 'Findings will highlight onto the organs strictly from this patient’s reports once processed.'
-                      : 'Upload a medical PDF or prescription photo to map real findings onto the organs. Zero placeholder alerts are shown.'}
+                      : 'Upload a medical PDF or capture a prescription to map real findings onto the organs. Zero placeholder alerts are shown.'}
                   </p>
                 </div>
               </div>
 
-              {onRequestUpload && (
+              {(onRequestUpload || onRequestCamera) && (
                 <div className="flex flex-wrap items-center gap-2 shrink-0">
                   {onRequestUpload && (
                     <button
@@ -421,6 +412,17 @@ export function AnatomyExplorer({
                     >
                       <Upload className="h-3.5 w-3.5 shrink-0" />
                       Upload Report
+                    </button>
+                  )}
+                  {onRequestCamera && (
+                    <button
+                      type="button"
+                      onClick={onRequestCamera}
+                      data-cursor="Camera"
+                      className="btn-ios-soft px-3.5 py-2 min-h-[38px] text-xs"
+                    >
+                      <Camera className="h-3.5 w-3.5 shrink-0" />
+                      Camera Capture
                     </button>
                   )}
                 </div>

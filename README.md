@@ -6,7 +6,7 @@ Combined Medistory application: studio UI, FastAPI backend, voice pipeline, ML e
 
 | Path | What lives here |
 |---|---|
-| `frontend/` | React studio UI. Prescription upload is file/image only. Living Anatomy stays locked until a document has `processing_status === 'done'`, and it never appears on the landing hero. |
+| `frontend/` | React studio UI from `medistory-ui-studio` `74948f2`, including Camera Capture beside file/PDF upload, theme toggle, and the redesigned voice control. Living Anatomy stays locked until a document has `processing_status === 'done'`, and it never appears on the landing hero. Clinical voice search stays patient-scoped and cites stored records. |
 | `backend/` | FastAPI API, Gemini document intelligence, Supabase schema, and backend tests. |
 | `voice_pipeline/` | Reusable voice assistant package used by the backend and frontend. Female TTS stays on the Rachel / Indian neural female chain. |
 | `ml/` | Prescription ML pipeline, formulary matcher, evaluation tray, and patient-scoped `lookup_cache`. |

@@ -1,7 +1,7 @@
 import { Check, FileCheck2, ShieldCheck } from 'lucide-react'
 
 const GLASS_CARD_CLASS =
-  'pointer-events-auto rounded-2xl border border-white/80 bg-[#FFFDF7]/60 backdrop-blur-xl shadow-[0_14px_38px_-14px_rgba(21,37,168,0.22),inset_0_1px_0_rgba(255,255,255,0.92)] transition-transform duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none'
+  'hero-glass-widget pointer-events-auto rounded-2xl border border-white/80 bg-[#FFFDF7]/60 backdrop-blur-xl shadow-[0_14px_38px_-14px_rgba(21,37,168,0.22),inset_0_1px_0_rgba(255,255,255,0.92)] transition-transform duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none'
 
 function RecordClarityCard({ hovered }) {
   const radius = 19

@@ -334,17 +334,17 @@ export function HeroHeartAccent({
         className="relative z-10 w-full h-full bg-transparent"
       />
 
-      {/* Minimal museum plate caption */}
+      {/* Meaningful caption describing the interactive cardiac model */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -bottom-1 inset-x-0 flex items-center justify-center gap-2.5 text-[10px] font-mono uppercase tracking-[0.16em] text-[#4B5172]"
+        className="pointer-events-none absolute -bottom-1 inset-x-0 flex items-center justify-center gap-2.5 text-[10px] font-mono uppercase tracking-[0.14em] text-[#4B5172]"
       >
-        <span>Fig. 01</span>
+        <span>Interactive Cardiac Preview</span>
         <span className="h-px w-5 bg-[#1525A8]/30" />
         <span>
           {hovered && !reducedMotion
-            ? 'Systole · Lub-Dub Glow'
-            : 'Vitrum Cor · Live 3D'}
+            ? 'Lub-Dub Pulse Active'
+            : 'Hover for Pulse'}
         </span>
       </div>
     </div>

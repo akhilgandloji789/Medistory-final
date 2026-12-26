@@ -6,6 +6,7 @@ import { ADMIN_NAV } from '../../lib/nav'
 import { apiRequest } from '../../lib/api'
 import { ErrorState, LoadingSkeleton } from '../../components/ui/States'
 import { DaylightWaveBackdrop } from '../../components/ui/DaylightAccents'
+import { NumberOdometer } from '../../components/ui/NumberOdometer'
 
 export function AdminDashboard() {
   const [stats, setStats] = useState(null)
@@ -65,7 +66,9 @@ export function AdminDashboard() {
                     <p className="mt-4 text-xs font-medium uppercase tracking-wider text-muted-slate">
                       {item.label}
                     </p>
-                    <p className="mt-1 font-display text-2xl font-bold text-primary-navy">{item.value}</p>
+                    <p className="mt-1 font-display text-2xl font-bold text-primary-navy">
+                      <NumberOdometer value={item.value} />
+                    </p>
                   </div>
                 </div>
               )

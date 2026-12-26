@@ -13,7 +13,9 @@ import { QRScannerModal } from '../../components/doctor/QRScannerModal'
 import { ContradictionCard } from '../../components/doctor/RadarTab'
 import { DocumentViewerModal } from '../../components/doctor/DocumentViewerModal'
 import { AnatomyExplorer } from '../../components/doctor/AnatomyExplorer'
-import { VoiceCommandBar } from '../../components/voice/VoiceCommandBar'
+import { CameraCaptureModal } from '../../components/ui/CameraCaptureModal'
+import { NumberOdometer } from '../../components/ui/NumberOdometer'
+import { useOpenPatientScope } from '../../hooks/useOpenPatientScope'
 
 export function DoctorDashboard() {
   const { profile } = useAuth()
@@ -28,7 +30,8 @@ export function DoctorDashboard() {
   const [error, setError] = useState('')
   const [scannerOpen, setScannerOpen] = useState(false)
   const [selectedPatientId, setSelectedPatientId] = useState('')
-  const [selectedDocuments, setSelectedDocuments] = useState([])
+  const [cameraOpen, setCameraOpen] = useState(false)
+  useOpenPatientScope(selectedPatientId || patients[0]?.id || null)
   const navigate = useNavigate()
   const toast = useToast()
 
@@ -92,27 +95,6 @@ export function DoctorDashboard() {
     loadData()
   }, [])
 
-  useEffect(() => {
-    let cancelled = false
-    async function loadSelectedDocuments() {
-      if (!selectedPatientId) {
-        setSelectedDocuments([])
-        return
-      }
-      try {
-        const res = await apiRequest(`/patients/${selectedPatientId}/documents`)
-        if (!cancelled) setSelectedDocuments(res.items || [])
-      } catch {
-        if (!cancelled) setSelectedDocuments([])
-      }
-    }
-    loadSelectedDocuments()
-    return () => {
-      cancelled = true
-    }
-  }, [selectedPatientId])
-
-
   const handleVerifyContradiction = async (id, status) => {
     setBusyId(id)
     try {
@@ -175,6 +157,35 @@ export function DoctorDashboard() {
       ]
     : []
 
+  const handleCameraCapture = async (file) => {
+    setCameraOpen(false)
+    if (!selectedPatient?.id) {
+      navigate('/doctor/upload')
+      return
+    }
+    try {
+      const formData = new FormData()
+      formData.append('file', file)
+      const uploaded = await apiRequest(`/patients/${selectedPatient.id}/documents`, {
+        method: 'POST',
+        body: formData,
+        isFormData: true,
+      })
+      const docId = uploaded?.document?.id
+      if (docId) {
+        const procRes = await apiRequest(`/patients/${selectedPatient.id}/documents/${docId}/process`, {
+          method: 'POST',
+        }).catch(() => ({ facts_count: 0 }))
+        toast.success(`Captured & processed ${file.name} (${procRes.facts_count || 0} facts).`)
+      } else {
+        toast.success(`Uploaded ${file.name} for ${selectedPatient.full_name}.`)
+      }
+      await loadData(true)
+    } catch (err) {
+      toast.error(err.message || 'Could not upload captured report.')
+    }
+  }
+
   return (
     <AppShell
       title={`Good day, ${profile?.full_name || 'Clinician'}`}
@@ -195,10 +206,10 @@ export function DoctorDashboard() {
                   Record Clarity
                 </h2>
                 <p className="text-xs text-muted-slate">
-                  {verifiedFactsCount} of {totalFacts} facts verified
+                  <NumberOdometer value={verifiedFactsCount} /> of <NumberOdometer value={totalFacts} /> facts verified
                 </p>
                 <p className="text-xs text-muted-slate">
-                  {totalResolvedDiscrepancies} of {totalDiscrepancies + totalResolvedDiscrepancies} contradictions verified
+                  <NumberOdometer value={totalResolvedDiscrepancies} /> of <NumberOdometer value={totalDiscrepancies + totalResolvedDiscrepancies} /> contradictions verified
                 </p>
               </div>
               <div className="relative z-10">
@@ -253,7 +264,9 @@ export function DoctorDashboard() {
               </div>
               <div className="relative z-10">
                 <p className="text-xs text-muted-slate">Assigned Patients</p>
-                <p className="font-display text-2xl font-bold text-primary-navy">{patients.length}</p>
+                <p className="font-display text-2xl font-bold text-primary-navy">
+                  <NumberOdometer value={patients.length} />
+                </p>
               </div>
             </div>
             <div className="daylight-card relative overflow-hidden p-5 flex items-center gap-4">
@@ -263,7 +276,9 @@ export function DoctorDashboard() {
               </div>
               <div className="relative z-10">
                 <p className="text-xs text-muted-slate">Documents</p>
-                <p className="font-display text-2xl font-bold text-primary-navy">{totalDocs}</p>
+                <p className="font-display text-2xl font-bold text-primary-navy">
+                  <NumberOdometer value={totalDocs} />
+                </p>
               </div>
             </div>
             <div className="daylight-card relative overflow-hidden p-5 flex items-center gap-4">
@@ -273,7 +288,9 @@ export function DoctorDashboard() {
               </div>
               <div className="relative z-10">
                 <p className="text-xs text-muted-slate">Needs Verification</p>
-                <p className="font-display text-2xl font-bold text-primary-navy">{totalVerify}</p>
+                <p className="font-display text-2xl font-bold text-primary-navy">
+                  <NumberOdometer value={totalVerify} />
+                </p>
               </div>
             </div>
             <div className="daylight-card relative overflow-hidden p-5 flex items-center gap-4">
@@ -292,22 +309,27 @@ export function DoctorDashboard() {
               <div className="relative z-10">
                 <p className="text-xs text-muted-slate">Discrepancy Alerts</p>
                 <div className="flex items-baseline gap-2">
-                  <p className="font-display text-2xl font-bold text-primary-navy">{totalDiscrepancies}</p>
+                  <p className="font-display text-2xl font-bold text-primary-navy">
+                    <NumberOdometer value={totalDiscrepancies} />
+                  </p>
                   <span className="text-[11px] font-semibold text-success-green">
-                    {totalResolvedDiscrepancies} verified
+                    <NumberOdometer value={totalResolvedDiscrepancies} /> verified
                   </span>
                 </div>
               </div>
             </div>
           </section>
 
-          {/* Personalized Human Anatomy Explorer — unlocks after a processed report */}
+          {/* Personalized Human Anatomy Explorer — visible immediately after login */}
           <AnatomyExplorer
             patient={selectedPatient || profile}
-            documents={selectedDocuments}
+            processedCount={selectedOverview?.counts?.processed_documents ?? 0}
             facts={selectedPatientFacts}
             discrepancies={selectedPatientDiscrepancies}
             onRequestUpload={() => navigate('/doctor/upload')}
+            onRequestCamera={() =>
+              selectedPatient ? setCameraOpen(true) : navigate('/doctor/upload')
+            }
             onOpenDocument={(docId, page, bbox, quoteText) =>
               setViewer({ documentId: docId, page: page || 1, bbox, quoteText })
             }
@@ -395,8 +417,20 @@ export function DoctorDashboard() {
           </section>
         </div>
       )}
-      {selectedPatientId && <VoiceCommandBar patientId={selectedPatientId} />}
       {scannerOpen && <QRScannerModal onClose={() => setScannerOpen(false)} />}
+      {cameraOpen && (
+        <CameraCaptureModal
+          open={cameraOpen}
+          title={selectedPatient ? `Capture Report for ${selectedPatient.full_name}` : 'Capture Medical Report'}
+          subtitle="Take a clear photo to process and map clinical findings onto the anatomy view."
+          onCapture={handleCameraCapture}
+          onFallbackUpload={() => {
+            setCameraOpen(false)
+            navigate('/doctor/upload')
+          }}
+          onClose={() => setCameraOpen(false)}
+        />
+      )}
       {viewer && (
         <DocumentViewerModal
           documentId={viewer.documentId}

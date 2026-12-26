@@ -1,8 +1,68 @@
 /**
- * Pure local voice navigation, search query parsing, female voice selection,
- * and honest clinical search-summary helpers for Medistory.
- * Zero LLM calls, zero external keys — runs 100% locally in the browser.
+ * Local voice navigation parsing, female voice selection, iframe mic messaging,
+ * and patient-scoped reply formatting for Medistory. Navigation stays in the
+ * browser. Clinical search and Ask go through the stored-record voice pipeline.
  */
+
+const STORED_PATIENT_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+export const NO_PATIENT_OPEN_MESSAGE =
+  'Open a patient record first. I can search stored clinical history only after a patient chart is open. No clinical facts, doses, or diagnoses are assumed.'
+
+export function isStoredPatientId(value) {
+  return STORED_PATIENT_ID.test(String(value || '').trim())
+}
+
+export function resolveVoicePatientId({ pathname = '/', openPatientId = null, selfPatientId = null } = {}) {
+  const path = String(pathname || '/')
+  const doctorChart = path.match(/^\/doctor\/patients\/([^/?#]+)/)
+  if (doctorChart?.[1]) return doctorChart[1]
+  if (path.startsWith('/demo/workspace')) return openPatientId || 'demo-patient'
+  if (openPatientId) return openPatientId
+  if (path.startsWith('/patient') && selfPatientId) return selfPatientId
+  return null
+}
+
+export function formatCitedPipelineReply(answerText, citations = [], records = []) {
+  const answer = String(answerText || '').trim()
+  const sourceRows = (Array.isArray(citations) && citations.length ? citations : records) || []
+  const cites = sourceRows
+    .map((item) => {
+      const id = item?.fact_id || item?.id || item?.document_id
+      if (!id) return ''
+      const date = item.event_date || item.document_date || item.date || 'date unknown'
+      const name = item.name || item.document_filename || 'stored record'
+      return `${name} (${date}; id ${id})`
+    })
+    .filter(Boolean)
+  if (!cites.length) return answer
+  const citationLine = `Sources: ${cites.join('; ')}.`
+  if (answer.includes('Sources:')) return answer
+  return answer ? `${answer} ${citationLine}` : citationLine
+}
+
+export function pipelineMatchesFromSearch(payload) {
+  const rows = [
+    ...(payload?.documented_condition || []),
+    ...(payload?.matching_tablets || []),
+    ...(payload?.matching_records || []),
+  ]
+  const seen = new Set()
+  const matches = []
+  for (const item of rows) {
+    const id = item?.fact_id || item?.id || item?.document_id
+    if (!id || seen.has(id)) continue
+    seen.add(id)
+    const date = item.event_date || item.document_date || ''
+    matches.push({
+      id: `voice-cite-${id}`,
+      factId: item.fact_id || item.id || null,
+      heading: item.name || item.document_filename || 'Stored record',
+      snippet: [date, `id ${id}`, item.dosage].filter(Boolean).join(' · '),
+    })
+  }
+  return matches
+}
 
 export const VOICE_LANGUAGES = [
   { id: 'en-IN', short: 'EN', label: 'English (India)' },
@@ -15,6 +75,33 @@ export const VOICE_DEMO_CHIPS = [
   { id: 'diabetes', label: 'diabetes' },
   { id: 'blood-pressure', label: 'blood pressure' },
 ]
+
+export const STANDALONE_PREVIEW_ORIGIN =
+  'https://ais-dev-qd3rtyb3tmkhgm2yui4srw-860404778554.asia-east1.run.app'
+
+export function getStandaloneMicUrl(pathname = '/', search = '', hash = '') {
+  const safePath = String(pathname || '/').startsWith('/') ? String(pathname || '/') : `/${pathname}`
+  return `${STANDALONE_PREVIEW_ORIGIN}${safePath}${search || ''}${hash || ''}`
+}
+
+export function resolveMicBlockedMessage({ inIframe = false, lang = 'en-IN' } = {}) {
+  if (inIframe) {
+    if (lang === 'hi-IN') {
+      return 'इस एम्बेडेड प्रीव्यू में माइक्रोफ़ोन ब्लॉक है। वॉइस उपयोग करने के लिए पूरा टैब खोलें, या नीचे टाइप करके खोजें।'
+    }
+    if (lang === 'te-IN') {
+      return 'ఈ ఎంబెడెడ్ ప్రివ్యూలో మైక్రోఫోన్ బ్లాక్ చేయబడింది. వాయిస్ కోసం పూర్తి ట్యాబ్‌ను తెరవండి లేదా క్రింద టైప్ చేసి వెతకండి.'
+    }
+    return 'Microphone is blocked inside this embedded preview. Open the standalone tab to allow mic access, or keep typing to search.'
+  }
+  if (lang === 'hi-IN') {
+    return 'माइक्रोफ़ोन की अनुमति नहीं मिली। ब्राउज़र में माइक की अनुमति दें, या टाइप करके खोजें।'
+  }
+  if (lang === 'te-IN') {
+    return 'మైక్రోఫోన్ అనుమతి నిరాకరించబడింది. బ్రౌజర్‌లో అనుమతి ఇవ్వండి లేదా టైప్ చేసి వెతకండి.'
+  }
+  return 'Microphone permission was denied. Allow mic access in your browser address bar, or type to search.'
+}
 
 const FEMALE_VOICE_HINTS = [
   'heera',
@@ -92,11 +179,13 @@ export function parseVoiceIntent(rawText, { role = null, pathname = '/' } = {}) 
   const isPatient = role === 'patient'
   const isAdmin = role === 'admin'
 
-  // Go Back
+  // Go Back — explicit commands only (never trigger on "back pain", "lower back pain", etc.)
   if (
-    /\b(go back|navigate back|previous page|back)\b/.test(normalized) ||
+    /^(go back|navigate back|previous page|go to previous page|back)$/.test(normalized) ||
     normalized === 'वापस' ||
-    normalized === 'వెనక్కి'
+    normalized === 'पीछे जाओ' ||
+    normalized === 'వెనక్కి' ||
+    normalized === 'వెనక్కి వెళ్ళు'
   ) {
     return {
       type: 'back',
@@ -104,11 +193,14 @@ export function parseVoiceIntent(rawText, { role = null, pathname = '/' } = {}) 
     }
   }
 
-  // Scroll controls
+  // Scroll down — explicit commands only (never trigger on "down syndrome", etc.)
   if (
-    /\b(scroll down|page down|move down|down)\b/.test(normalized) ||
-    normalized.includes('नीचे') ||
-    normalized.includes('క్రిందికి')
+    /^(scroll down|page down|move down|go down|scroll lower|down)$/.test(normalized) ||
+    normalized === 'नीचे' ||
+    normalized.includes('नीचे स्क्रॉल') ||
+    normalized === 'नीचे जाओ' ||
+    normalized === 'క్రిందికి' ||
+    normalized.includes('క్రిందికి స్क्रోల్')
   ) {
     return {
       type: 'scroll',
@@ -117,10 +209,14 @@ export function parseVoiceIntent(rawText, { role = null, pathname = '/' } = {}) 
     }
   }
 
+  // Scroll up — explicit commands only (never trigger on "follow up", "check up", etc.)
   if (
-    /\b(scroll up|page up|move up|scroll top|go to top|top|up)\b/.test(normalized) ||
-    normalized.includes('ऊपर') ||
-    normalized.includes('పైకి')
+    /^(scroll up|page up|move up|go up|scroll top|go to top|back to top|top|up)$/.test(normalized) ||
+    normalized === 'ऊपर' ||
+    normalized.includes('ऊपर स्क्रॉल') ||
+    normalized === 'ऊपर जाओ' ||
+    normalized === 'పైకి' ||
+    normalized.includes('పైకి స్क्रోల్')
   ) {
     return {
       type: 'scroll',
@@ -129,11 +225,13 @@ export function parseVoiceIntent(rawText, { role = null, pathname = '/' } = {}) 
     }
   }
 
-  // Go to Sign In
+  // Go to Sign In — explicit commands only
   if (
-    /\b(sign in|signin|log in|login|go to sign in|open sign in|open login|go to login)\b/.test(normalized) ||
-    normalized.includes('साइन इन') ||
-    normalized.includes('సైన్ ఇన్')
+    /^(sign in|signin|log in|login|go to sign in|open sign in|open login|go to login)$/.test(normalized) ||
+    normalized === 'साइन इन' ||
+    normalized.includes('साइन इन खोलें') ||
+    normalized === 'సైన్ ఇన్' ||
+    normalized.includes('సైన్ ఇన్ తెరవండి')
   ) {
     return {
       type: 'navigate',
@@ -142,11 +240,13 @@ export function parseVoiceIntent(rawText, { role = null, pathname = '/' } = {}) 
     }
   }
 
-  // Go Home
+  // Go Home — explicit commands only (never trigger on "home medication", etc.)
   if (
-    /\b(go home|open home|home page|landing page|back home|home)\b/.test(normalized) ||
-    normalized.includes('होम') ||
-    normalized.includes('హోమ్')
+    /^(go home|go to home|open home|home page|landing page|back home|go to landing page|home)$/.test(normalized) ||
+    normalized === 'होम' ||
+    normalized === 'होम पेज' ||
+    normalized === 'హోమ్' ||
+    normalized === 'హోమ్ పేజీ'
   ) {
     return {
       type: 'navigate',
@@ -155,11 +255,13 @@ export function parseVoiceIntent(rawText, { role = null, pathname = '/' } = {}) 
     }
   }
 
-  // File upload only. Camera capture is not available.
+  // Open Camera Capture — explicit commands only
   if (
-    /\b(open camera|camera capture|take photo|scan prescription|camera|upload)\b/.test(normalized) ||
-    normalized.includes('कैमरा') ||
-    normalized.includes('కెమెరా')
+    /^(open camera|go to camera|camera capture|take photo|scan prescription|camera)$/.test(normalized) ||
+    normalized === 'कैमरा' ||
+    normalized.includes('कैमरा खोलें') ||
+    normalized === 'కెమెరా' ||
+    normalized.includes('కెమెరా తెరవండి')
   ) {
     const fallbackRoute = isDoctor
       ? '/doctor/upload'
@@ -168,22 +270,24 @@ export function parseVoiceIntent(rawText, { role = null, pathname = '/' } = {}) 
         : '/signin'
     const label =
       isDoctor || isPatient
-        ? 'Opening file upload for your prescription or report.'
-        : 'File upload is available after signing in. Opening the Sign In page.'
+        ? 'Opening Camera Capture for your prescription or report.'
+        : 'Camera Capture is available after signing in. Opening the Sign In page.'
     return {
-      type: 'navigate',
-      to: fallbackRoute,
+      type: 'camera',
+      fallbackRoute,
       label,
     }
   }
 
-  // Open Upload
+  // Open Upload — explicit commands only
   if (
-    /\b(open upload|upload report|upload prescription|upload document|upload pdf|upload|documents)\b/.test(
+    /^(open upload|go to upload|upload report|upload prescription|upload document|upload pdf|upload|documents|open documents)$/.test(
       normalized
     ) ||
-    normalized.includes('अपलोड') ||
-    normalized.includes('అప్‌లోడ్')
+    normalized === 'अपलोड' ||
+    normalized.includes('अपलोड खोलें') ||
+    normalized === 'అప్‌లోడ్' ||
+    normalized.includes('అప్‌లోడ్ తెరవండి')
   ) {
     if (isDoctor) {
       return {
@@ -202,15 +306,17 @@ export function parseVoiceIntent(rawText, { role = null, pathname = '/' } = {}) 
     return {
       type: 'navigate',
       to: '/signin',
-      label: 'Sign in first to upload reports or prescription photos. Opening Sign In.',
+      label: 'Sign in first to upload reports or capture prescriptions. Opening Sign In.',
     }
   }
 
-  // Open Timeline / History
+  // Open Timeline / History — explicit commands only
   if (
-    /\b(open timeline|timeline|my history|health timeline|medical history|history)\b/.test(normalized) ||
-    normalized.includes('टाइमलाइन') ||
-    normalized.includes('టైమ్‌లైన్')
+    /^(open timeline|go to timeline|timeline|my history|health timeline|medical history|open history|go to history|history)$/.test(normalized) ||
+    normalized === 'टाइमलाइन' ||
+    normalized.includes('टाइमलाइन खोलें') ||
+    normalized === 'టైమ్‌లైన్' ||
+    normalized.includes('టైమ్‌లైన్ తెరవండి')
   ) {
     if (isDoctor) {
       return {
@@ -233,11 +339,13 @@ export function parseVoiceIntent(rawText, { role = null, pathname = '/' } = {}) 
     }
   }
 
-  // Open Anatomy Explorer
+  // Open Anatomy Explorer — explicit commands only
   if (
-    /\b(open anatomy|anatomy explorer|human anatomy|body explorer|body map|anatomy)\b/.test(normalized) ||
-    normalized.includes('एनाटॉमी') ||
-    normalized.includes('అనాటమీ')
+    /^(open anatomy|go to anatomy|anatomy explorer|human anatomy|body explorer|body map|anatomy)$/.test(normalized) ||
+    normalized === 'एनाटॉमी' ||
+    normalized.includes('एनाटॉमी खोलें') ||
+    normalized === 'అనాటమీ' ||
+    normalized.includes('అనాటమీ తెరవండి')
   ) {
     if (pathname.startsWith('/doctor') || pathname.startsWith('/patient')) {
       return {
@@ -334,7 +442,9 @@ export function searchVisiblePage(query, maxResults = 6) {
   const cleanQuery = String(query || '').trim().toLowerCase()
   if (!cleanQuery) return []
 
-  const terms = cleanQuery.split(/\s+/).filter((t) => t.length >= 2)
+  const fold = (s) => String(s || '').toLowerCase().replace(/[-–—_]+/g, ' ').replace(/\s+/g, ' ').trim()
+  const foldedQuery = fold(cleanQuery)
+  const terms = foldedQuery.split(' ').filter((t) => t.length >= 2)
   const scope = document.querySelector('main') || document.body
   const candidates = scope.querySelectorAll('h1, h2, h3, h4, p, li, article, td, th, dt, dd')
 
@@ -357,8 +467,9 @@ export function searchVisiblePage(query, maxResults = 6) {
     if (!raw || raw.length < 3 || raw.length > 600) continue
 
     const lower = raw.toLowerCase()
-    const fullMatch = lower.includes(cleanQuery)
-    const allTermsMatch = terms.length > 1 && terms.every((t) => lower.includes(t))
+    const folded = fold(raw)
+    const fullMatch = lower.includes(cleanQuery) || (foldedQuery.length > 0 && folded.includes(foldedQuery))
+    const allTermsMatch = terms.length > 1 && terms.every((t) => folded.includes(t))
     if (!fullMatch && !allTermsMatch) continue
 
     const key = raw.slice(0, 100).toLowerCase()
@@ -369,8 +480,8 @@ export function searchVisiblePage(query, maxResults = 6) {
     const hasMatchingChild =
       el.tagName === 'ARTICLE' &&
       Array.from(el.querySelectorAll('h2, h3, p, li')).some((child) => {
-        const cText = (child.innerText || '').toLowerCase()
-        return cText.includes(cleanQuery)
+        const cFold = fold(child.innerText || '')
+        return cFold.includes(foldedQuery) || (terms.length > 1 && terms.every((t) => cFold.includes(t)))
       })
     if (hasMatchingChild) continue
 

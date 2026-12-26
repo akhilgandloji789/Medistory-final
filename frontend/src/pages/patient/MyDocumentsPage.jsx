@@ -1,17 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
-import { AlertCircle, CheckCircle2, Clock, Download, Eye, FileText, RefreshCw, Sparkles, Upload } from 'lucide-react'
+import { AlertCircle, Camera, Clock, Download, Eye, FileText, RefreshCw, Sparkles, Upload } from 'lucide-react'
 import { AppShell } from '../../components/layout/AppShell'
 import { PATIENT_NAV } from '../../lib/nav'
 import { apiRequest } from '../../lib/api'
 import { useToast } from '../../context/ToastContext'
 import { EmptyState, ErrorState, LoadingSkeleton } from '../../components/ui/States'
 import { DaylightWaveBackdrop } from '../../components/ui/DaylightAccents'
-import { VoiceCommandBar } from '../../components/voice/VoiceCommandBar'
+import { CameraCaptureModal } from '../../components/ui/CameraCaptureModal'
 import { DocumentViewerModal } from '../../components/doctor/DocumentViewerModal'
+import { CheckmarkDraw } from '../../components/ui/CheckmarkDraw'
 
 export function MyDocumentsPage() {
   const [docs, setDocs] = useState([])
-  const [patientId, setPatientId] = useState('')
   const [dossier, setDossier] = useState(null)
   const [showDossier, setShowDossier] = useState(false)
   const [refreshingDossier, setRefreshingDossier] = useState(false)
@@ -20,6 +20,7 @@ export function MyDocumentsPage() {
   const [uploading, setUploading] = useState(false)
   const [uploadQueue, setUploadQueue] = useState([])
   const [viewerDocId, setViewerDocId] = useState(null)
+  const [cameraOpen, setCameraOpen] = useState(false)
   const fileInputRef = useRef(null)
   const toast = useToast()
 
@@ -32,7 +33,6 @@ export function MyDocumentsPage() {
         apiRequest('/me/dossier').catch(() => null),
       ])
       setDocs(res.documents || [])
-      setPatientId(res.patient?.id || '')
       if (dosRes) setDossier(dosRes)
     } catch (err) {
       setError(err.message)
@@ -157,7 +157,6 @@ export function MyDocumentsPage() {
       navItems={PATIENT_NAV}
     >
       <div className="space-y-6">
-        {patientId && <VoiceCommandBar patientId={patientId} />}
         <section className="daylight-lavender-card relative overflow-hidden p-6">
           <DaylightWaveBackdrop variant="lavender" />
           <div className="relative z-10 flex flex-wrap items-center justify-between gap-4">
@@ -169,7 +168,7 @@ export function MyDocumentsPage() {
                 Upload PDFs (up to 15 MB, 40 pages) stored privately in Supabase.
               </p>
             </div>
-            <div className="w-full sm:w-auto flex sm:flex-wrap items-center gap-2.5">
+            <div className="w-full sm:w-auto grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2.5">
               <input
                 ref={fileInputRef}
                 type="file"
@@ -188,6 +187,16 @@ export function MyDocumentsPage() {
                 <Upload className="h-4 w-4 shrink-0" />
                 {uploading ? 'Uploading...' : 'Upload PDF / File'}
               </label>
+              <button
+                type="button"
+                disabled={uploading}
+                onClick={() => setCameraOpen(true)}
+                data-cursor="Camera"
+                className="btn-ios-soft w-full sm:w-auto min-h-[42px] px-4 disabled:opacity-60"
+              >
+                <Camera className="h-4 w-4 shrink-0" />
+                Camera Capture
+              </button>
             </div>
           </div>
 
@@ -200,7 +209,7 @@ export function MyDocumentsPage() {
                 >
                   <span className="font-medium text-primary-navy truncate pr-3">{q.name}</span>
                   <span className="inline-flex items-center gap-1.5 shrink-0 font-semibold">
-                    {q.status === 'done' && <CheckCircle2 className="h-4 w-4 text-success-green" />}
+                    {q.status === 'done' && <CheckmarkDraw size={16} tone="success" />}
                     {q.status === 'failed' && <AlertCircle className="h-4 w-4 text-alert-red" />}
                     {(q.status === 'uploading' || q.status === 'extracting' || q.status === 'queued') && (
                       <Clock className="h-4 w-4 text-lavender-accent animate-spin" />
@@ -288,7 +297,7 @@ export function MyDocumentsPage() {
                     <div className="flex flex-wrap items-center gap-2">
                       <p className="font-semibold text-primary-navy">{d.filename}</p>
                       <span
-                        className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold capitalize ${
+                        className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold capitalize ${
                           d.processing_status === 'done'
                             ? 'bg-success-green/15 text-success-green'
                             : d.processing_status === 'failed'
@@ -296,6 +305,7 @@ export function MyDocumentsPage() {
                               : 'bg-soft-lavender text-primary-navy'
                         }`}
                       >
+                        {d.processing_status === 'done' && <CheckmarkDraw size={12} tone="success" />}
                         {d.processing_status}
                       </span>
                     </div>
@@ -354,6 +364,14 @@ export function MyDocumentsPage() {
         />
       )}
 
+      <CameraCaptureModal
+        open={cameraOpen}
+        onClose={() => setCameraOpen(false)}
+        onCapture={(file) => processFileList([file])}
+        onFallbackUpload={() => fileInputRef.current?.click()}
+        title="Capture Prescription or Report"
+        subtitle="Take a clear photo of your prescription, lab report, or discharge slip."
+      />
     </AppShell>
   )
 }
