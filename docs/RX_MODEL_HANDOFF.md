@@ -1,10 +1,27 @@
 # Prescription model handoff
 
-This is the one place to continue the trained prescription model if a Colab GPU limit is reached. It covers the model, the files, Colab, Kaggle, another account, the tunnel, `/health` and `/predict`, and the separate verification page.
+This is the one place to continue the trained prescription model from another account. It covers the model, the files, Colab, Kaggle, the tunnel, `/health` and `/predict`, and the separate verification page.
 
 The model is decision support for clinician review. It does not diagnose or prescribe. A missing or illegible dose stays empty.
 
-Checked on 26 Dec 2026.
+Current state: **26 Dec 2026, about 4:22 PM IST**.
+
+## Current state
+
+| Item | State now |
+|---|---|
+| Chosen GPU path | The existing Kaggle account |
+| Kaggle sign-in | Not signed in yet |
+| Kaggle notebook | Not created. There is no Kaggle notebook URL |
+| Colab GPU | Refused because of usage limits |
+| Colab without GPU | Do not use Connect without GPU. This model needs CUDA |
+| Old Colab GPU tunnel | https://displays-plots-half-mission.trycloudflare.com is disconnected |
+| Separate verification page | https://refined-dare-contractor-delivery.trycloudflare.com/ is down. Earlier it returned Cloudflare 1033 |
+| Verification page code | Medistory branch `cursor/minimal-model-verify-be6d`, [PR #6](https://github.com/akhilgandloji789/Medistory/pull/6), unmerged |
+| Weights | Private release. Public download of the step457 zip returned 404 |
+| Local adapter folders | Configs and tokenizer files can be present without `adapter_model.safetensors`. Those folders are not enough to run the model |
+
+Kaggle sign-in is paused until this guide is saved. When work resumes, open https://www.kaggle.com/account/login with the existing Kaggle account. That page offers Google, Email, Facebook, and Yahoo. Email sign-in asks for email or username and password.
 
 ## 1. What the model is
 
@@ -21,6 +38,12 @@ Checked on 26 Dec 2026.
 
 Default service adapter is `step457`. Formulary Matcher v2 runs when `formulary/formulary_index.pkl` is present.
 
+The file that actually runs the adapter is `adapter_model.safetensors`. Confirm that file exists before starting the server:
+
+```bash
+ls adapters/step457/adapter_model.safetensors
+```
+
 ## 2. Where the code and weights live
 
 ### Repos
@@ -36,7 +59,7 @@ Default service adapter is `step457`. Formulary Matcher v2 runs when `formulary/
 
 ### GPU service code
 
-The HTTP service is **not** on `medistory-rx-model` `main`. It is on review branch `cursor/gpu-inference-http-service-0961`:
+The HTTP service is on review branch `cursor/gpu-inference-http-service-0961` of `medistory-rx-model`:
 
 - PR: https://github.com/akhilgandloji789/medistory-rx-model/pull/1
 - Branch: https://github.com/akhilgandloji789/medistory-rx-model/tree/cursor/gpu-inference-http-service-0961
@@ -46,17 +69,21 @@ The HTTP service is **not** on `medistory-rx-model` `main`. It is on review bran
 
 That zip URL returned 404 without GitHub auth, because the repo is private. Open it while signed in, or clone the branch with a token.
 
-`Medistory-final` `main` has `model/` inference files. It does not have `model/service/`. Use the `medistory-rx-model` review branch to start the HTTP service.
+`Medistory-final` `main` has `model/` inference files. Use the `medistory-rx-model` review branch to start the HTTP service.
 
 ### Weights
 
 Release: https://github.com/akhilgandloji789/medistory-rx-model/releases/tag/v1.0.0
+
+The release is private. On 26 Dec 2026, a public download of the step457 zip returned 404. Sign in to GitHub, or use a token with read access, before downloading.
 
 | File | Direct download | Unpack to |
 |---|---|---|
 | `medistory_qwen25_vl_lora_step457.zip` | https://github.com/akhilgandloji789/medistory-rx-model/releases/download/v1.0.0/medistory_qwen25_vl_lora_step457.zip | `adapters/step457/` |
 | `formulary_index.pkl` | https://github.com/akhilgandloji789/medistory-rx-model/releases/download/v1.0.0/formulary_index.pkl | `formulary/formulary_index.pkl` |
 | `medistory_qwen25_vl_lora_run2_ckpt300.zip` | https://github.com/akhilgandloji789/medistory-rx-model/releases/download/v1.0.0/medistory_qwen25_vl_lora_run2_ckpt300.zip | only if you are testing Run 2 |
+
+Git folders such as `model/adapters/step457/` in this repo, and `adapters/step457/` in `medistory-rx-model`, store configs and tokenizer files. They do not store `adapter_model.safetensors`. Download and unpack the release zip, then confirm that weights file is present.
 
 The model README also says the original training outputs are in Google Drive under `Medistory-ML/`. No public Drive URL is stored in these repos.
 
@@ -81,22 +108,20 @@ This notebook trains the adapter. Serving the already trained model does not nee
 - https://github.com/akhilgandloji789/medistory-ml/blob/main/README.md
 - Benchmark: https://github.com/akhilgandloji789/medistory-rx-model/blob/main/benchmarks/FINAL_BENCHMARK_REPORT.md
 
-## 3. Start the model on Colab
+## 3. Colab
 
 Existing Colab notebook: https://colab.research.google.com/drive/1E_vVU7rhLL0eF8Fq4_LNpmSw5am2x5Yk
 
 That link asks for Google sign-in. This check could not read the notebook cells.
 
-Use a GPU runtime only when Colab actually gives you a GPU. If Colab says the GPU usage limit is reached, stop and go to section 4. A CPU runtime cannot load this model.
+On 26 Dec 2026, Colab refused a GPU because of usage limits. Leave that runtime disconnected. The model needs CUDA. Continue on Kaggle in section 5, or on another Google account that still has Colab GPU time.
 
-Files used in the earlier Colab run:
+If a later Colab session does get a GPU, use these files:
 
 1. Review branch zip above
 2. `medistory_qwen25_vl_lora_step457.zip`
 3. `formulary_index.pkl`
 4. `syn_rx_0000.jpg`
-
-In a GPU Colab session:
 
 ```bash
 # If you cloned with git instead of the zip:
@@ -120,13 +145,13 @@ uvicorn service.app:app --host 0.0.0.0 --port 8090
 
 Keep that cell running. Then check the service as in section 6, and open a tunnel as in section 7.
 
-Old Colab tunnel `https://displays-plots-half-mission.trycloudflare.com` is disconnected. On 26 Dec 2026 it did not answer `/health`.
+Old Colab tunnel `https://displays-plots-half-mission.trycloudflare.com` is disconnected.
 
 ## 4. If Colab says the GPU usage limit is reached
 
-1. Stop trying to connect that Colab runtime to a GPU.
+1. Stop that Colab runtime.
 2. Leave the old tunnel URL. It dies with the session.
-3. Continue on Kaggle, in section 5, or on another Google account that still has Colab GPU time.
+3. Continue on the existing Kaggle account, in section 5, or on another Google account that still has Colab GPU time.
 4. After the new GPU host is up, make a **new** Cloudflare tunnel. The new tunnel has a new URL.
 5. Point the verification checker, and `RX_MODEL_URL` if you use it, at that new URL. See section 8.
 
@@ -134,7 +159,7 @@ Another account means another Google/Colab account, or another Kaggle account, w
 
 ## 5. Continue on Kaggle
 
-A Kaggle notebook for this inference server **is not created yet**. There is no Kaggle notebook URL to open.
+The chosen path is the existing Kaggle account. That account is not signed in yet. A Kaggle notebook for this inference server **is not created yet**. There is no Kaggle notebook URL to open.
 
 Kaggle free GPU, as documented by Kaggle:
 
@@ -147,31 +172,34 @@ Kaggle free GPU, as documented by Kaggle:
 
 Official pages:
 
+- Sign in: https://www.kaggle.com/account/login
 - Notebooks: https://www.kaggle.com/docs/notebooks
 - GPU tips: https://www.kaggle.com/docs/efficient-gpu-usage
 - Create a notebook: https://www.kaggle.com/code
 
 ### Exact Kaggle steps
 
-1. Sign in at https://www.kaggle.com with a phone-verified account. If this account is out of GPU hours, use another Kaggle account.
-2. Create a new notebook.
-3. Open **Settings**. Turn **Internet** on. Set **Accelerator** to **GPU T4 x2**.
-4. Confirm the GPU:
+1. Open https://www.kaggle.com/account/login.
+2. Sign in to the existing Kaggle account with Google, Email, Facebook, or Yahoo. Email sign-in asks for email or username and password.
+3. Confirm the account is phone-verified. If this account is out of GPU hours, use another Kaggle account.
+4. Create a new notebook. No notebook exists yet, so this step creates the first one.
+5. Open **Settings**. Turn **Internet** on. Set **Accelerator** to **GPU T4 x2**.
+6. Confirm the GPU:
 
 ```python
 import torch
 print(torch.cuda.is_available(), torch.cuda.get_device_name(0) if torch.cuda.is_available() else "no gpu")
 ```
 
-5. Put the same files on the notebook. Upload them with **Add Input**, or download them in a cell with a GitHub token:
+7. Put the same files on the notebook. Upload them with **Add Input**, or download them in a cell with a GitHub token:
    - review branch code from `cursor/gpu-inference-http-service-0961`
    - `medistory_qwen25_vl_lora_step457.zip`
    - `formulary_index.pkl`
    - `syn_rx_0000.jpg`
-6. Unpack the branch zip and the step457 zip, and place `formulary_index.pkl` at `formulary/formulary_index.pkl`.
-7. Run the same install, weight, and server commands as Colab. Work under `/kaggle/working`.
-8. Start the Cloudflare tunnel in a second cell, or with `%%bash` and a background process. Copy the new `https://….trycloudflare.com` URL.
-9. Keep the Kaggle session open. When the session ends, the server and tunnel stop.
+8. Unpack the branch zip and the step457 zip, and place `formulary_index.pkl` at `formulary/formulary_index.pkl`. Confirm `adapters/step457/adapter_model.safetensors` exists.
+9. Run the same install, weight, and server commands as Colab. Work under `/kaggle/working`.
+10. Start the Cloudflare tunnel in a second cell, or with `%%bash` and a background process. Copy the new `https://….trycloudflare.com` URL.
+11. Keep the Kaggle session open. When the session ends, the server and tunnel stop.
 
 Kaggle T4 x2 gives two 16 GB cards. This service loads one model process. One T4 is enough.
 
@@ -229,7 +257,7 @@ Use the separate verification page to compare Gemini and the trained model. The 
 
 https://refined-dare-contractor-delivery.trycloudflare.com/
 
-That URL is temporary. On 26 Dec 2026 it returned Cloudflare error 1033, so the checker was down. On the last working check, Gemini was not configured on that checker, and the GPU was not reached.
+That URL is temporary. It returned Cloudflare error 1033 and is down. On the last working check, Gemini was not configured on that checker, and the GPU was not reached.
 
 Code for that page is unmerged:
 
@@ -265,7 +293,7 @@ npm run dev:verify -- --host 0.0.0.0 --port 5174
 6. If you need a public checker URL again, tunnel port `5174`. That public URL will also be new and temporary.
 7. Open `/verify/status` on the checker. You want `gemini_configured: true` and `gpu_reached: true`.
 
-The checker talks to `/verify/*` on its own backend. It does not call the live Render API.
+The checker talks to `/verify/*` on its own backend.
 
 ### Live website API
 
@@ -286,18 +314,20 @@ Use this when the current Colab or Kaggle account cannot start a GPU.
 1. Sign in to the other Google account for Colab, or the other phone-verified Kaggle account.
 2. Confirm that account can start a GPU. If it cannot, stop and wait for the quota reset, or switch to the other service.
 3. Bring the same files: review-branch code, `step457` zip, `formulary_index.pkl`, and `syn_rx_0000.jpg`. Private GitHub downloads need a token that can read those repos.
-4. Install, download or unpack weights, start `uvicorn` on port `8090`.
-5. Confirm local `/health` and `/predict`.
-6. Start a new Cloudflare tunnel and copy the new URL.
-7. Point the checker backend `RX_MODEL_URL` at the new URL and restart the checker.
-8. If the live API should use the new host, update Render `RX_MODEL_URL` to the new URL and restart `medistory-api`.
-9. Recheck `/verify/status` on the checker.
+4. Unpack the step457 zip and confirm `adapters/step457/adapter_model.safetensors` is present.
+5. Install, start `uvicorn` on port `8090`.
+6. Confirm local `/health` and `/predict`.
+7. Start a new Cloudflare tunnel and copy the new URL.
+8. Point the checker backend `RX_MODEL_URL` at the new URL and restart the checker.
+9. If the live API should use the new host, update Render `RX_MODEL_URL` to the new URL and restart `medistory-api`.
+10. Recheck `/verify/status` on the checker.
 
 ## 10. Link list
 
 | What | Link |
 |---|---|
 | This repo | https://github.com/akhilgandloji789/Medistory-final |
+| This guide on `main` | https://github.com/akhilgandloji789/Medistory-final/blob/main/docs/RX_MODEL_HANDOFF.md |
 | Model repo | https://github.com/akhilgandloji789/medistory-rx-model |
 | ML repo | https://github.com/akhilgandloji789/medistory-ml |
 | Website repo | https://github.com/akhilgandloji789/Medistory |
@@ -312,6 +342,7 @@ Use this when the current Colab or Kaggle account cannot start a GPU.
 | Sample image page | https://github.com/akhilgandloji789/Medistory-final/blob/main/ml/samples/syn_rx_0000.jpg |
 | Sample image raw | https://raw.githubusercontent.com/akhilgandloji789/Medistory-final/main/ml/samples/syn_rx_0000.jpg |
 | Colab notebook | https://colab.research.google.com/drive/1E_vVU7rhLL0eF8Fq4_LNpmSw5am2x5Yk |
+| Kaggle sign-in | https://www.kaggle.com/account/login |
 | Kaggle inference notebook | not created yet |
 | Old Colab GPU tunnel | https://displays-plots-half-mission.trycloudflare.com |
 | Verification page PR | https://github.com/akhilgandloji789/Medistory/pull/6 |
@@ -327,8 +358,10 @@ Use this when the current Colab or Kaggle account cannot start a GPU.
 
 - Colab notebook contents: the URL asks for Google sign-in.
 - Branch zip without GitHub auth: 404, private repo.
+- step457 zip without GitHub auth: 404, private release.
 - Old Colab GPU tunnel: disconnected.
 - Last verification page URL: Cloudflare 1033, tunnel down.
 - Kaggle inference notebook: not created yet.
+- Kaggle account: not signed in yet.
 - Google Drive folder `Medistory-ML/`: named in the model README, no public URL in the repos.
 - Current Render `RX_MODEL_URL` value: only the variable name was visible. The live health flag `rx_model_configured` was true.
