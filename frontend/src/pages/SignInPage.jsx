@@ -94,7 +94,7 @@ export function SignInPage() {
                 transition={{ duration: prefersReduced ? 0 : 0.36, delay: prefersReduced ? 0 : 0.12, ease: EASE_OUT }}
                 className="text-sm sm:text-[15px] text-[#535775] leading-relaxed"
               >
-                Select your workspace role below to sign in, upload medical reports or prescription photos, and open personalized patient charts.
+                Select your workspace role below to sign in, upload medical reports or capture prescriptions, and open personalized patient charts.
               </motion.p>
             </div>
 

@@ -2,11 +2,13 @@
 
 Combined Medistory application: studio UI, FastAPI backend, voice pipeline, ML evaluation tools, and the Qwen prescription model.
 
+**New coding tools and AI agents:** start at [`docs/guide/00_START_HERE.md`](docs/guide/00_START_HERE.md) and [`AGENTS.md`](AGENTS.md). That guide describes every screen, control, architecture choice, and known gap from the current `main` code.
+
 ## Folder map
 
 | Path | What lives here |
 |---|---|
-| `frontend/` | React studio UI. Prescription upload is file/image only. Living Anatomy stays locked until a document has `processing_status === 'done'`, and it never appears on the landing hero. |
+| `frontend/` | React studio UI from `medistory-ui-studio` `74948f2`, including Camera Capture beside file/PDF upload, theme toggle, and the redesigned voice control. Living Anatomy stays locked until a document has `processing_status === 'done'`, and it never appears on the landing hero. Clinical voice search stays patient-scoped and cites stored records. |
 | `backend/` | FastAPI API, Gemini document intelligence, Supabase schema, and backend tests. |
 | `voice_pipeline/` | Reusable voice assistant package used by the backend and frontend. Female TTS stays on the Rachel / Indian neural female chain. |
 | `ml/` | Prescription ML pipeline, formulary matcher, evaluation tray, and patient-scoped `lookup_cache`. |

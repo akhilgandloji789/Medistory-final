@@ -31,6 +31,7 @@ export function MedistoryLogo({
           stroke={strokeColor}
           strokeWidth="4.2"
           strokeLinejoin="round"
+          className={!isDark ? 'medistory-logo-doc' : undefined}
         />
         {/* Folded corner */}
         <path
@@ -39,6 +40,7 @@ export function MedistoryLogo({
           stroke={strokeColor}
           strokeWidth="3.2"
           strokeLinejoin="round"
+          className={!isDark ? 'medistory-logo-fold' : undefined}
         />
         {/* Medical cross */}
         <path
@@ -54,20 +56,29 @@ export function MedistoryLogo({
           strokeWidth="3.2"
           strokeLinecap="round"
           strokeLinejoin="round"
+          className={!isDark ? 'medistory-logo-stroke' : undefined}
         />
         {/* Timeline connector + 3 clinical nodes */}
-        <line x1="23" y1="54" x2="45" y2="54" stroke={strokeColor} strokeWidth="2.2" />
+        <line
+          x1="23"
+          y1="54"
+          x2="45"
+          y2="54"
+          stroke={strokeColor}
+          strokeWidth="2.2"
+          className={!isDark ? 'medistory-logo-stroke' : undefined}
+        />
         <circle cx="23" cy="54" r="3" fill="#1F6B4B" />
-        <circle cx="34" cy="54" r="3" fill={strokeColor} />
+        <circle cx="34" cy="54" r="3" fill={strokeColor} className={!isDark ? 'medistory-logo-node' : undefined} />
         <circle cx="45" cy="54" r="3" fill="#B91C1C" />
       </svg>
 
       {showWordmark && (
         <span
-          className={`font-display font-bold lowercase tracking-[-0.03em] leading-none ${dims.text}`}
-          style={{ color: wordColor }}
+          className={`font-display font-bold lowercase tracking-[-0.03em] leading-none ${dims.text} ${!isDark ? 'medistory-logo-word' : ''}`}
+          style={isDark ? { color: wordColor } : undefined}
         >
-          medistor<span style={{ color: accentColor }}>y</span>
+          medistor<span className={!isDark ? 'medistory-logo-accent' : undefined} style={isDark ? { color: accentColor } : undefined}>y</span>
         </span>
       )}
     </span>

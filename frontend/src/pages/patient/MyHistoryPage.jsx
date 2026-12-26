@@ -9,7 +9,7 @@ import { DaylightWaveBackdrop } from '../../components/ui/DaylightAccents'
 import { TimelineTab } from '../../components/doctor/TimelineTab'
 import { DocumentViewerModal } from '../../components/doctor/DocumentViewerModal'
 import { AnatomyExplorer } from '../../components/doctor/AnatomyExplorer'
-import { VoiceCommandBar } from '../../components/voice/VoiceCommandBar'
+import { useOpenPatientScope } from '../../hooks/useOpenPatientScope'
 
 export function MyHistoryPage() {
   const navigate = useNavigate()
@@ -20,6 +20,7 @@ export function MyHistoryPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [viewer, setViewer] = useState(null)
+  useOpenPatientScope(patient?.id || null)
 
   const loadRecord = async () => {
     setLoading(true)
@@ -157,14 +158,13 @@ export function MyHistoryPage() {
             </section>
           )}
 
-          {patient?.id && <VoiceCommandBar patientId={patient.id} />}
-
           <AnatomyExplorer
             patient={patient}
             documents={documents}
             facts={facts}
             discrepancies={insights.discrepancies}
             onRequestUpload={() => navigate('/patient/documents')}
+            onRequestCamera={() => navigate('/patient/documents')}
             onOpenDocument={(documentId, page, bbox, quoteText) =>
               setViewer({ documentId, page, bbox, quoteText })
             }

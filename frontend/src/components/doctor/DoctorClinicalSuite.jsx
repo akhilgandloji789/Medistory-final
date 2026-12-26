@@ -39,6 +39,7 @@ export function DoctorClinicalSuite({
   onOpenDocument,
   onRefreshOverview = null,
   onRequestUpload = null,
+  onRequestCamera = null,
   suggestedQuestionsOverride = null,
   hideAttentionBanner = false,
 }) {
@@ -135,6 +136,7 @@ export function DoctorClinicalSuite({
           discrepancies={openAlerts}
           onOpenDocument={onOpenDocument}
           onRequestUpload={onRequestUpload}
+          onRequestCamera={onRequestCamera}
         />
       )}
       {activeTab === 'timeline' && (
@@ -160,6 +162,7 @@ export function DoctorClinicalSuite({
           discrepancies={openAlerts}
           onOpenDocument={onOpenDocument}
           onRequestUpload={onRequestUpload}
+          onRequestCamera={onRequestCamera}
         />
       )}
       {activeTab === 'compare' && <CompareTab patientId={patientId} onOpenDocument={onOpenDocument} />}

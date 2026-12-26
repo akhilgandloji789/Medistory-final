@@ -4,6 +4,7 @@ import {
   AlertCircle,
   AlertTriangle,
   ArrowRight,
+  Camera,
   CheckCircle2,
   Clock,
   ExternalLink,
@@ -21,6 +22,7 @@ import { DisclaimerBanner } from '../components/layout/DisclaimerBanner'
 import { ErrorState, LoadingSkeleton } from '../components/ui/States'
 import { MedistoryLogo } from '../components/ui/MedistoryLogo'
 import { AmbientLavenderWaves, DaylightWaveBackdrop } from '../components/ui/DaylightAccents'
+import { CameraCaptureModal } from '../components/ui/CameraCaptureModal'
 import { ChatTab } from '../components/doctor/ChatTab'
 import { DocumentViewerModal } from '../components/doctor/DocumentViewerModal'
 import { DoctorClinicalSuite } from '../components/doctor/DoctorClinicalSuite'
@@ -43,6 +45,7 @@ export function MedistoryIDScanView() {
   const [uploading, setUploading] = useState(false)
   const [uploadQueue, setUploadQueue] = useState([])
   const [scanRefreshKey, setScanRefreshKey] = useState(0)
+  const [cameraOpen, setCameraOpen] = useState(false)
   const scanFileRef = useRef(null)
   const toast = useToast()
 
@@ -315,6 +318,16 @@ export function MedistoryIDScanView() {
                           className="sr-only"
                         />
                       </label>
+                      <button
+                        type="button"
+                        disabled={uploading}
+                        onClick={() => setCameraOpen(true)}
+                        data-cursor="Camera"
+                        className="btn-ios-primary px-3.5 py-2 min-h-[38px] text-xs disabled:opacity-55"
+                      >
+                        <Camera className="h-3.5 w-3.5" />
+                        Camera Capture
+                      </button>
                     </div>
                   </div>
 
@@ -406,7 +419,6 @@ export function MedistoryIDScanView() {
             <DoctorClinicalSuite
               patientId={doctorBundle.patient.id}
               overview={doctorBundle}
-              documents={doctorBundle.documents || []}
               refreshToken={scanRefreshKey}
               defaultTab="timeline"
               hideAttentionBanner
@@ -539,6 +551,14 @@ export function MedistoryIDScanView() {
         />
       )}
 
+      <CameraCaptureModal
+        open={cameraOpen}
+        onClose={() => setCameraOpen(false)}
+        onCapture={(file) => processScanFiles([file])}
+        onFallbackUpload={() => scanFileRef.current?.click()}
+        title="Capture Prescription or Report"
+        subtitle={`Take a clear photo to attach to ${doctorBundle?.patient?.full_name || 'the scanned patient record'}.`}
+      />
     </div>
   )
 }

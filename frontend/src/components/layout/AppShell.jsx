@@ -5,6 +5,7 @@ import { useAuth } from '../../context/AuthContext'
 import { usePortalReveals } from '../../hooks/usePortalReveals'
 import { MedistoryLogo } from '../ui/MedistoryLogo'
 import { VoiceTriggerButton } from '../ui/VoiceTriggerButton'
+import { ThemeToggleButton } from '../ui/ThemeToggleButton'
 import { AmbientLavenderWaves } from '../ui/DaylightAccents'
 
 export function AppShell({ title, subtitle, navItems = [], children }) {
@@ -80,11 +81,11 @@ export function AppShell({ title, subtitle, navItems = [], children }) {
   )
 
   return (
-    <div className="relative min-h-screen text-ink flex flex-col overflow-x-hidden">
+    <div className="relative min-h-screen text-ink flex flex-col overflow-x-clip">
       <AmbientLavenderWaves />
       <div className="relative z-10 flex flex-1 lg:p-5 lg:gap-5 max-w-[1440px] w-full mx-auto">
-        {/* Desktop Editorial Sidebar */}
-        <aside className="no-print hidden lg:block w-[16.5rem] shrink-0 rounded-[22px] border border-[#DCD5B9] bg-[#FFFDF5]/95 shadow-[0_8px_24px_-12px_rgba(17,22,58,0.10)] h-[calc(100vh-2.5rem)] sticky top-5">
+        {/* Desktop Editorial Sidebar — pinned while main content scrolls */}
+        <aside className="app-shell-sidebar no-print hidden lg:block w-[16.5rem] shrink-0 self-start rounded-[22px] border border-[#DCD5B9] bg-[#FFFDF5]/95 shadow-[0_8px_24px_-12px_rgba(17,22,58,0.10)] h-[calc(100vh-2.5rem)] sticky top-5 overflow-y-auto overscroll-contain">
           {sidebarContent}
         </aside>
 
@@ -96,7 +97,7 @@ export function AppShell({ title, subtitle, navItems = [], children }) {
               onClick={() => setDrawerOpen(false)}
               aria-hidden="true"
             />
-            <div className="relative z-50 w-72 max-w-[85vw] overflow-y-auto overscroll-contain border-r border-[#DCD5B9] bg-[#FFFDF5] h-full pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] shadow-soft">
+            <div className="app-shell-sidebar relative z-50 w-72 max-w-[85vw] overflow-y-auto overscroll-contain border-r border-[#DCD5B9] bg-[#FFFDF5] h-full pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] shadow-soft">
               <button
                 type="button"
                 onClick={() => setDrawerOpen(false)}
@@ -128,7 +129,10 @@ export function AppShell({ title, subtitle, navItems = [], children }) {
                 </h1>
                 {subtitle && <p className="text-xs sm:text-sm text-[#535775] truncate mt-0.5">{subtitle}</p>}
               </div>
-              <VoiceTriggerButton className="ml-auto" />
+              <div className="ml-auto flex items-center gap-2 shrink-0">
+                <VoiceTriggerButton />
+                <ThemeToggleButton />
+              </div>
             </div>
           </header>
 

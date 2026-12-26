@@ -35,12 +35,28 @@ import {
   evaluateLubDubWave,
 } from './heartPulse.js'
 import {
+  STANDALONE_PREVIEW_ORIGIN,
   VOICE_DEMO_CHIPS,
   VOICE_LANGUAGES,
   buildSearchSummary,
+  formatCitedPipelineReply,
+  getStandaloneMicUrl,
   parseVoiceIntent,
   pickPreferredFemaleVoice,
+  resolveMicBlockedMessage,
+  resolveVoicePatientId,
 } from './voiceCommands.js'
+import {
+  THEME_STORAGE_KEY,
+  clampSplitPercent,
+  computeInkWipeRadius,
+  normalizeTheme,
+  stepSplitPercent,
+} from './themeWipe.js'
+import {
+  getDigitTranslatePercent,
+  splitOdometerChars,
+} from './numberOdometer.js'
 
 test('detectAnatomyGender prioritizes explicit sex from record', () => {
   assert.deepEqual(detectAnatomyGender({ sex: 'Female', full_name: 'Alex' }), {
@@ -287,7 +303,7 @@ test('voiceCommands parses local navigation routes, picks female voices, and rep
   assert.equal(parseVoiceIntent('open upload', { role: 'doctor' }).to, '/doctor/upload')
   assert.equal(parseVoiceIntent('open upload', { role: 'patient' }).to, '/patient/documents')
   assert.equal(parseVoiceIntent('open upload', { role: null }).to, '/signin')
-  assert.equal(parseVoiceIntent('open upload', { role: 'patient' }).to, '/patient/documents')
+  assert.equal(parseVoiceIntent('open camera', { role: 'patient' }).type, 'camera')
   assert.equal(parseVoiceIntent('open timeline', { role: 'doctor' }).to, '/doctor/history')
   assert.equal(parseVoiceIntent('open timeline', { role: 'patient' }).to, '/patient/history')
   assert.equal(parseVoiceIntent('open anatomy', { role: 'doctor', pathname: '/doctor' }).type, 'anatomy')
@@ -295,6 +311,41 @@ test('voiceCommands parses local navigation routes, picks female voices, and rep
   assert.equal(parseVoiceIntent('scroll down').direction, 'down')
   assert.equal(parseVoiceIntent('scroll up').direction, 'up')
   assert.equal(parseVoiceIntent('thyroid').type, 'search')
+  assert.equal(
+    resolveVoicePatientId({ pathname: '/doctor/patients/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa' }),
+    'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'
+  )
+  assert.equal(resolveVoicePatientId({ pathname: '/' }), null)
+  assert.match(
+    formatCitedPipelineReply('Metformin is documented.', [
+      { fact_id: '10000000-0000-0000-0000-000000000002', name: 'Metformin', document_date: '2023-05-10' },
+    ]),
+    /id 10000000-0000-0000-0000-000000000002/
+  )
+
+  // Clinical phrases containing navigation keywords must always SEARCH, never navigate/scroll
+  for (const phrase of [
+    'back pain',
+    'lower back pain',
+    'down syndrome',
+    'follow up',
+    'check up',
+    'home medication',
+    'home blood pressure',
+    'cardiac history',
+  ]) {
+    const parsed = parseVoiceIntent(phrase, { role: 'doctor', pathname: '/doctor' })
+    assert.equal(parsed.type, 'search', `Expected "${phrase}" to search, got ${parsed.type}`)
+    assert.equal(parsed.query, phrase)
+  }
+
+  // Standalone iframe fallback URL & clear embedded-preview messaging
+  assert.equal(
+    getStandaloneMicUrl('/doctor/history', '?tab=1', '#top'),
+    `${STANDALONE_PREVIEW_ORIGIN}/doctor/history?tab=1#top`
+  )
+  assert.match(resolveMicBlockedMessage({ inIframe: true, lang: 'en-IN' }), /standalone tab/i)
+  assert.match(resolveMicBlockedMessage({ inIframe: false, lang: 'en-IN' }), /address bar/i)
 
   const femaleVoice = pickPreferredFemaleVoice(
     [
@@ -311,4 +362,52 @@ test('voiceCommands parses local navigation routes, picks female voices, and rep
   const hitSummary = buildSearchSummary('diabetes', [{ snippet: 'Diabetes & Heart Care' }], 'en-IN')
   assert.match(hitSummary, /1 match/i)
   assert.match(hitSummary, /Diabetes & Heart Care/i)
+})
+
+test('themeWipe normalizes theme, computes full-viewport circle radius, and clamps comparison divider', () => {
+  assert.equal(THEME_STORAGE_KEY, 'medistory_theme')
+  assert.equal(normalizeTheme('night'), 'night')
+  assert.equal(normalizeTheme('light'), 'light')
+  assert.equal(normalizeTheme('dark'), 'light')
+  assert.equal(normalizeTheme(null), 'light')
+
+  // From top-right corner of 1440x900 viewport, circle must reach bottom-left corner
+  const cornerRadius = computeInkWipeRadius(1400, 32, 1440, 900)
+  assert.ok(cornerRadius >= Math.hypot(1400, 868))
+  // From center, circle reaches any corner
+  const centerRadius = computeInkWipeRadius(500, 500, 1000, 1000)
+  assert.equal(centerRadius, Math.ceil(Math.hypot(500, 500)))
+
+  assert.equal(clampSplitPercent(-10), 15)
+  assert.equal(clampSplitPercent(99), 85)
+  assert.equal(clampSplitPercent(54.6), 55)
+  assert.equal(clampSplitPercent(Number.NaN), 58)
+
+  assert.equal(stepSplitPercent(50, 'ArrowLeft'), 45)
+  assert.equal(stepSplitPercent(50, 'ArrowRight'), 55)
+  assert.equal(stepSplitPercent(50, 'ArrowLeft', { shift: true }), 38)
+  assert.equal(stepSplitPercent(50, 'Home'), 15)
+  assert.equal(stepSplitPercent(50, 'End'), 85)
+  assert.equal(stepSplitPercent(16, 'ArrowLeft'), 15)
+  assert.equal(stepSplitPercent(84, 'ArrowRight'), 85)
+})
+
+test('numberOdometer splits numeric strings cleanly and computes clamped translate percentages', () => {
+  const slots = splitOdometerChars(142)
+  assert.equal(slots.length, 3)
+  assert.deepEqual(
+    slots.map((s) => s.digit),
+    [1, 4, 2]
+  )
+  assert.equal(splitOdometerChars(null)[0].digit, 0)
+  const neg = splitOdometerChars(-7)
+  assert.equal(neg[0].isDigit, false)
+  assert.equal(neg[0].char, '-')
+  assert.equal(neg[1].digit, 7)
+
+  assert.equal(getDigitTranslatePercent(0), 0)
+  assert.equal(getDigitTranslatePercent(5), -50)
+  assert.equal(getDigitTranslatePercent(9), -90)
+  assert.equal(getDigitTranslatePercent(15), -90)
+  assert.equal(getDigitTranslatePercent(-2), 0)
 })

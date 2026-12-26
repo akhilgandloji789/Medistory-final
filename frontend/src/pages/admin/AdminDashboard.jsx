@@ -6,6 +6,7 @@ import { ADMIN_NAV } from '../../lib/nav'
 import { apiRequest } from '../../lib/api'
 import { ErrorState, LoadingSkeleton } from '../../components/ui/States'
 import { DaylightWaveBackdrop } from '../../components/ui/DaylightAccents'
+import { NumberOdometer } from '../../components/ui/NumberOdometer'
 
 export function AdminDashboard() {
   const [stats, setStats] = useState(null)
@@ -65,7 +66,9 @@ export function AdminDashboard() {
                     <p className="mt-4 text-xs font-medium uppercase tracking-wider text-muted-slate">
                       {item.label}
                     </p>
-                    <p className="mt-1 font-display text-2xl font-bold text-primary-navy">{item.value}</p>
+                    <p className="mt-1 font-display text-2xl font-bold text-primary-navy">
+                      <NumberOdometer value={item.value} />
+                    </p>
                   </div>
                 </div>
               )
@@ -91,9 +94,9 @@ export function AdminDashboard() {
               <div className="relative z-10 mt-6 h-64 w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={chartData} margin={{ top: 10, right: 16, left: -12, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#E9E6E2" vertical={false} />
-                    <XAxis dataKey="status" tick={{ fill: '#77788A', fontSize: 12 }} axisLine={false} tickLine={false} />
-                    <YAxis allowDecimals={false} tick={{ fill: '#77788A', fontSize: 12 }} axisLine={false} tickLine={false} />
+                    <CartesianGrid strokeDasharray="3 3" stroke="#DCD5B9" vertical={false} />
+                    <XAxis dataKey="status" tick={{ fill: '#535775', fontSize: 12 }} axisLine={false} tickLine={false} />
+                    <YAxis allowDecimals={false} tick={{ fill: '#535775', fontSize: 12 }} axisLine={false} tickLine={false} />
                     <Tooltip
                       contentStyle={{
                         borderRadius: '18px',
