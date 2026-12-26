@@ -2,7 +2,20 @@
 
 The trained Qwen2.5-VL-7B QLoRA model (adapter `step457`) needs a CUDA GPU with about 16 GB VRAM, such as a Colab or Kaggle T4. It cannot run in the browser or on the current Render free-plan API, which uses a slim Python Docker image and has no GPU.
 
-A live website demo of the trained model therefore requires a reachable GPU inference service. Until that service is running and `RX_MODEL_URL` is set on the backend, prescription-image uploads keep using the existing Gemini path.
+A live website demo of the trained model therefore requires a reachable GPU inference service. Until that service is running and `RX_MODEL_URL` is set on the backend, every upload stays on the existing Gemini extraction path. The trained model is not live on the website today.
+
+## How the website uses the model
+
+Gemini stays in charge of document reading:
+
+1. The backend always runs the current Gemini extraction path (vision transcription for scans, then structured fact extraction). Typed PDFs, chat, and briefs stay on Gemini.
+2. After extraction, the backend decides whether the document is actually a prescription. Gemini's extract schema includes `doc_type`, but the extract prompt does not constrain that label, and the offline fallback marks any document with a medication line as `prescription`. The gate therefore uses the extracted `doc_type` together with page text. Lab reports, discharge summaries, admission notes, and unclassified one-page scans stay on Gemini. Filename and "one page with little text" are not treated as prescriptions.
+3. Only then, and only if `RX_MODEL_URL` is set, the backend sends the prescription pages to the GPU service.
+4. Gemini medications and Qwen/`step457` medications are merged with `ensemble_merge` in `model/scripts/accuracy_boosters.py`. Formulary Matcher v2 is applied when `model/formulary/formulary_index.pkl` is present.
+5. Full agreement on drug name, strength, and frequency can be accepted, unless a safety rule fires. Disagreement, or a line found by only one model, goes to the verification tray (`verification_status = uncertain`). Missing or illegible strength stays `null`. Doses are never invented.
+6. If `RX_MODEL_URL` is unset, the document is not a prescription, or the GPU service fails, the stored facts are the current Gemini path.
+
+Saved facts stay scoped by `patient_id` and keep a source-document citation. Upload remains file/image only.
 
 ## 1. Download weights (not stored in git)
 
@@ -47,9 +60,7 @@ RX_MODEL_URL=http://127.0.0.1:8090
 # RX_MODEL_TIMEOUT_SECONDS=120
 ```
 
-Restart the backend, then run the frontend as usual (`frontend` on port 5173, backend on port 8000). Keep using the existing **Upload PDF / File** button. Upload stays file/image only.
-
-When `RX_MODEL_URL` is unset, or the GPU service fails, the backend keeps the current Gemini extraction path. Typed PDFs, chat, and briefs stay on Gemini.
+Restart the backend, then run the frontend as usual (`frontend` on port 5173, backend on port 8000). Keep using the existing **Upload PDF / File** button.
 
 ## What still cannot be deployed without a GPU host
 

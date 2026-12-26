@@ -19,12 +19,8 @@ from app.services.normalizer import (
     normalize_quote_text,
     normalize_unit,
 )
-from app.services.rx_fact_mapper import map_medications_to_fact_rows, page_text_from_medications
-from app.services.rx_model_client import predict_prescription_image, rx_model_configured
+from app.services.rx_ensemble import maybe_ensemble_prescription_facts
 from app.services.summary_dossier_service import build_and_store_patient_dossier
-
-IMAGE_PDF_SUFFIXES = (".jpg.pdf", ".jpeg.pdf", ".png.pdf", ".webp.pdf")
-IMAGE_SUFFIXES = (".jpg", ".jpeg", ".png", ".webp")
 
 
 def _gemini_ready() -> bool:
@@ -166,87 +162,6 @@ def _download_pdf_with_retry(sb, storage_path: str) -> bytes:
     raise last_exc  # type: ignore[misc]
 
 
-def is_prescription_image_document(filename: str, pdf_doc: pymupdf.Document) -> bool:
-    """True for uploaded prescription photos (stored as one-page image PDFs)."""
-    name = (filename or "").strip().lower()
-    if name.endswith(IMAGE_PDF_SUFFIXES) or name.endswith(IMAGE_SUFFIXES):
-        return True
-    if pdf_doc.page_count == 1:
-        text = (pdf_doc[0].get_text("text") or "").strip()
-        return len(text) < 50
-    return False
-
-
-def _rasterize_page_png(pdf_doc: pymupdf.Document, page_index: int) -> bytes:
-    pix = pdf_doc[page_index].get_pixmap(dpi=150)
-    return pix.tobytes("png")
-
-
-def extract_prescription_image_with_rx_model(
-    *,
-    doc: dict,
-    pdf_doc: pymupdf.Document,
-) -> Optional[dict]:
-    """Call the GPU service for a prescription image. Return None to keep Gemini."""
-    if not rx_model_configured():
-        return None
-    if not is_prescription_image_document(doc.get("filename") or "", pdf_doc):
-        return None
-
-    document_id = doc["id"]
-    patient_id = doc["patient_id"]
-    filename = doc.get("filename") or "prescription.pdf"
-    page_rows: list[dict] = []
-    fact_rows: list[dict] = []
-
-    for idx in range(pdf_doc.page_count):
-        page_number = idx + 1
-        png_bytes = _rasterize_page_png(pdf_doc, idx)
-        payload = predict_prescription_image(
-            png_bytes,
-            filename=f"page-{page_number}.png",
-            content_type="image/png",
-        )
-        if payload is None:
-            return None
-        medications = payload.get("medications") or []
-        page_facts = map_medications_to_fact_rows(
-            medications,
-            patient_id=patient_id,
-            document_id=document_id,
-            filename=filename,
-            page_number=page_number,
-        )
-        if not page_facts:
-            return None
-        fact_rows.extend(page_facts)
-        page_rows.append(
-            {
-                "document_id": document_id,
-                "page_number": page_number,
-                "text": page_text_from_medications(
-                    medications, filename=filename, page_number=page_number
-                ),
-                "extraction_method": "vision",
-            }
-        )
-
-    if not fact_rows:
-        return None
-    return {
-        "page_rows": page_rows,
-        "fact_rows": fact_rows,
-        "visit_rows": [],
-        "document_update": {
-            "doc_type": "prescription",
-            "hospital_name": None,
-            "document_date": None,
-            "processing_status": "done",
-            "error_message": None,
-        },
-    }
-
-
 def _finalize_processed_document(
     sb,
     *,
@@ -381,19 +296,6 @@ def process_document_sync(
     try:
         raw_bytes = _download_pdf_with_retry(sb, doc["storage_path"])
         pdf_doc = pymupdf.open(stream=raw_bytes, filetype="pdf")
-
-        rx_extraction = extract_prescription_image_with_rx_model(doc=doc, pdf_doc=pdf_doc)
-        if rx_extraction is not None:
-            return _finalize_processed_document(
-                sb,
-                document_id=document_id,
-                patient_id=patient_id,
-                actor_id=actor_id,
-                page_rows=rx_extraction["page_rows"],
-                visit_rows=rx_extraction["visit_rows"],
-                fact_rows=rx_extraction["fact_rows"],
-                document_update=rx_extraction["document_update"],
-            )
 
         vision_prompt = load_prompt("vision_transcribe_v1.txt")
         pages_text: dict[int, str] = {}
@@ -554,6 +456,14 @@ def process_document_sync(
                     "verification_status": verification_status,
                 }
             )
+
+        fact_rows = maybe_ensemble_prescription_facts(
+            pdf_doc=pdf_doc,
+            doc=doc,
+            extracted_doc_type=extracted.doc_type,
+            pages_text=pages_text,
+            fact_rows=fact_rows,
+        )
 
         doc_date, _ = normalize_date_and_precision(extracted.document_date, "day")
         document_update = {

@@ -1,4 +1,4 @@
-"""GPU-less tests for the optional prescription-model bridge."""
+"""GPU-less tests for the optional prescription-model ensemble bridge."""
 
 from __future__ import annotations
 
@@ -12,6 +12,7 @@ from PIL import Image
 
 from app.core.config import get_settings
 from app.services.pdf_pipeline import process_document_sync
+from app.services.rx_ensemble import is_prescription_document, load_ensemble_merge
 from app.services.rx_fact_mapper import map_medications_to_fact_rows, normalize_strength
 from app.services.rx_model_client import predict_prescription_image, rx_model_configured
 
@@ -137,21 +138,39 @@ def _image_pdf_bytes() -> bytes:
     return pdf_bytes
 
 
-def _typed_pdf_bytes() -> bytes:
+def _pdf_with_text(text: str) -> bytes:
     doc = pymupdf.open()
     page = doc.new_page()
-    page.insert_text(
-        (72, 72),
-        "Discharge summary. Patient Name: Raghavendra Rao. "
-        "Known case of hypertension. Tab Telma 40mg once daily. "
-        "HbA1c 7.2 %. Follow up after 2 weeks at City Hospital.",
-    )
+    page.insert_text((72, 72), text)
     pdf_bytes = doc.tobytes()
     doc.close()
     return pdf_bytes
 
 
-def _store(image_pdf: bytes, typed_pdf: bytes):
+def _typed_pdf_bytes() -> bytes:
+    return _pdf_with_text(
+        "Discharge summary. Patient Name: Raghavendra Rao. "
+        "Known case of hypertension. Tab Telma 40mg once daily. "
+        "HbA1c 7.2 %. Follow up after 2 weeks at City Hospital."
+    )
+
+
+def _prescription_pdf_bytes() -> bytes:
+    return _pdf_with_text(
+        "Prescription. Patient Name: Raghavendra Rao. "
+        "Diagnosis: Type 2 Diabetes Mellitus. "
+        "Glycomet 500mg BD. Review after 2 weeks."
+    )
+
+
+def _lab_pdf_bytes() -> bytes:
+    return _pdf_with_text(
+        "Laboratory report. Specimen: blood. HbA1c 7.2 %. Reference range 4.0-5.6. "
+        "No medicines are listed on this page."
+    )
+
+
+def _store(image_pdf: bytes, typed_pdf: bytes, prescription_pdf: bytes, lab_pdf: bytes):
     return {
         "patients": [
             {"id": PATIENT_A, "full_name": "Raghavendra Rao", "date_of_birth": "1958-01-01"},
@@ -161,7 +180,7 @@ def _store(image_pdf: bytes, typed_pdf: bytes):
             {
                 "id": DOC_A,
                 "patient_id": PATIENT_A,
-                "filename": "rx.png.pdf",
+                "filename": "rx.pdf",
                 "storage_path": f"{PATIENT_A}/{DOC_A}.pdf",
                 "processing_status": "uploaded",
                 "page_count": 1,
@@ -194,6 +213,8 @@ def _store(image_pdf: bytes, typed_pdf: bytes):
         "audit_logs": [],
         "_typed_pdf": typed_pdf,
         "_image_pdf": image_pdf,
+        "_prescription_pdf": prescription_pdf,
+        "_lab_pdf": lab_pdf,
     }
 
 
@@ -201,9 +222,11 @@ def _store(image_pdf: bytes, typed_pdf: bytes):
 def fake_sb(monkeypatch):
     image_pdf = _image_pdf_bytes()
     typed_pdf = _typed_pdf_bytes()
-    store = _store(image_pdf, typed_pdf)
+    prescription_pdf = _prescription_pdf_bytes()
+    lab_pdf = _lab_pdf_bytes()
+    store = _store(image_pdf, typed_pdf, prescription_pdf, lab_pdf)
     files = {
-        f"{PATIENT_A}/{DOC_A}.pdf": image_pdf,
+        f"{PATIENT_A}/{DOC_A}.pdf": prescription_pdf,
         f"{PATIENT_B}/{DOC_B}.pdf": typed_pdf,
     }
     fake = FakeSupabase(store, files)
@@ -219,6 +242,21 @@ def fake_sb(monkeypatch):
     get_settings.cache_clear()
     monkeypatch.delenv("RX_MODEL_URL", raising=False)
     get_settings.cache_clear()
+
+
+def _glycomet(**overrides):
+    med = {
+        "drug_name": "Glycomet",
+        "generic_salt": "metformin",
+        "strength": "500mg",
+        "frequency": None,
+        "duration": None,
+        "drug_name_confidence": 0.91,
+        "confidence": 0.91,
+        "needs_verification": False,
+    }
+    med.update(overrides)
+    return med
 
 
 def test_mapper_keeps_null_strength_and_flags_verification():
@@ -241,18 +279,62 @@ def test_mapper_keeps_null_strength_and_flags_verification():
         ],
         patient_id=PATIENT_A,
         document_id=DOC_A,
-        filename="rx.png.pdf",
+        filename="rx.pdf",
         page_number=1,
     )
     assert rows[0]["dosage"] is None
     assert rows[0]["verification_status"] == "uncertain"
     assert rows[0]["patient_id"] == PATIENT_A
-    assert "rx.png.pdf" in rows[0]["source_text"]
+    assert "rx.pdf" in rows[0]["source_text"]
     assert "650mg" not in (rows[0]["source_text"] or "")
     assert rows[1]["verification_status"] == "uncertain"
     assert rows[1]["confidence"] == "low"
     assert normalize_strength("illegible") is None
     assert normalize_strength("500mg") == "500mg"
+
+
+def test_prescription_gate_rejects_lab_and_discharge_text():
+    assert is_prescription_document(
+        doc_type="prescription",
+        pages_text={1: "Prescription Rx Glycomet 500mg"},
+    )
+    assert not is_prescription_document(
+        doc_type="lab_report",
+        pages_text={1: "Laboratory report HbA1c 7.2"},
+    )
+    assert not is_prescription_document(
+        doc_type="prescription",
+        pages_text={1: "Discharge summary. Tab Telma 40mg"},
+    )
+    assert not is_prescription_document(
+        doc_type="report",
+        pages_text={1: ""},
+    )
+    assert not is_prescription_document(
+        doc_type=None,
+        pages_text={1: "scan.png"},
+    )
+
+
+def test_ensemble_merge_marks_disagreement_and_single_model_lines():
+    ensemble_merge = load_ensemble_merge()
+    assert ensemble_merge is not None
+    merged = ensemble_merge(
+        {"medications": [_glycomet(strength=None), _glycomet(drug_name="Dolo", strength="650mg")]},
+        {"medications": [_glycomet(), _glycomet(drug_name="Telma", strength="40mg")]},
+    )
+    by_name = {item["drug_name"]: item for item in merged["medications"]}
+    assert by_name["Glycomet"]["needs_verification"] is True
+    assert by_name["Glycomet"]["verification_reason"] in {"model_disagreement", "missing_strength"}
+    assert by_name["Glycomet"]["strength"] is None
+    assert by_name["Dolo"]["verification_reason"] == "single_model_only"
+    assert by_name["Telma"]["verification_reason"] == "single_model_only"
+    agreed = ensemble_merge(
+        {"medications": [_glycomet()]},
+        {"medications": [_glycomet()]},
+    )
+    assert agreed["medications"][0]["ensemble_agreement"] == "full"
+    assert agreed["medications"][0]["needs_verification"] is False
 
 
 def test_client_skips_call_when_url_unset(monkeypatch):
@@ -296,84 +378,112 @@ def test_client_posts_image_when_configured(monkeypatch):
     get_settings.cache_clear()
 
 
-def test_backend_calls_model_service_for_prescription_image(fake_sb, monkeypatch):
+def test_gemini_is_not_replaced_and_agreement_can_be_accepted(fake_sb, monkeypatch):
     monkeypatch.setenv("RX_MODEL_URL", "http://gpu.test:8090")
     get_settings.cache_clear()
     calls = []
 
     def fake_predict(image_bytes, filename="prescription.png", content_type="image/png"):
-        calls.append({"bytes": image_bytes, "filename": filename, "content_type": content_type})
-        return {
-            "medications": [
-                {
-                    "drug_name": "Glycomet",
-                    "generic_salt": "metformin",
-                    "strength": None,
-                    "frequency": "BD",
-                    "duration": None,
-                    "drug_name_confidence": 0.91,
-                    "needs_verification": True,
-                    "verification_reason": "missing_strength",
-                }
-            ]
-        }
+        calls.append(filename)
+        return {"medications": [_glycomet()]}
 
-    monkeypatch.setattr("app.services.pdf_pipeline.predict_prescription_image", fake_predict)
+    monkeypatch.setattr("app.services.rx_ensemble.predict_prescription_image", fake_predict)
     result = process_document_sync(document_id=DOC_A, actor_id="doctor", confirm_identity=True)
-    assert calls, "configured GPU service should be called for a prescription image"
-    assert result["facts_count"] == 1
+    assert calls, "configured GPU service should be called for a classified prescription"
     facts = [row for row in fake_sb.store["medical_facts"] if row["document_id"] == DOC_A]
-    assert len(facts) == 1
-    assert facts[0]["patient_id"] == PATIENT_A
-    assert facts[0]["dosage"] is None
-    assert facts[0]["verification_status"] == "uncertain"
-    assert facts[0]["name"] == "Glycomet"
-    assert "rx.png.pdf" in facts[0]["source_text"]
+    categories = {row["category"] for row in facts}
+    assert "diagnosis" in categories, "Gemini/deterministic diagnosis facts must be kept"
+    meds = [row for row in facts if row["category"] == "medication"]
+    assert meds
+    assert meds[0]["patient_id"] == PATIENT_A
+    assert meds[0]["dosage"] == "500mg"
+    assert meds[0]["verification_status"] == "unverified"
+    assert "rx.pdf" in (meds[0]["source_text"] or "")
+    assert result["document"]["processing_status"] == "done"
     beta = [row for row in fake_sb.store["medical_facts"] if row["patient_id"] == PATIENT_B]
     assert beta == [row for row in beta if row["id"] == FACT_B]
-    assert fake_sb.store["medical_documents"][0]["processing_status"] == "done"
+
+
+def test_ensemble_disagreement_and_null_strength_go_to_tray(fake_sb, monkeypatch):
+    monkeypatch.setenv("RX_MODEL_URL", "http://gpu.test:8090")
+    get_settings.cache_clear()
+
+    def fake_predict(*_a, **_k):
+        return {"medications": [_glycomet(strength=None), _glycomet(drug_name="Dolo", strength="650mg")]}
+
+    monkeypatch.setattr("app.services.rx_ensemble.predict_prescription_image", fake_predict)
+    process_document_sync(document_id=DOC_A, actor_id="doctor", confirm_identity=True)
+    meds = [
+        row
+        for row in fake_sb.store["medical_facts"]
+        if row["document_id"] == DOC_A and row["category"] == "medication"
+    ]
+    glycomet = next(row for row in meds if "glycomet" in row["name"].lower() or "metformin" in row["normalized_name"])
+    assert glycomet["dosage"] is None
+    assert glycomet["verification_status"] == "uncertain"
+    dolo = next(row for row in meds if "dolo" in row["name"].lower())
+    assert dolo["verification_status"] == "uncertain"
+    assert all(row["patient_id"] == PATIENT_A for row in meds)
+
+
+def test_non_prescription_scans_are_not_sent_to_prescription_model(fake_sb, monkeypatch):
+    monkeypatch.setenv("RX_MODEL_URL", "http://gpu.test:8090")
+    get_settings.cache_clear()
+    fake_sb.files[f"{PATIENT_A}/{DOC_A}.pdf"] = fake_sb.store["_image_pdf"]
+    fake_sb.store["medical_documents"][0]["filename"] = "lab-scan.png.pdf"
+
+    def boom(*_a, **_k):
+        raise AssertionError("A one-page image scan is not automatically a prescription")
+
+    monkeypatch.setattr("app.services.rx_ensemble.predict_prescription_image", boom)
+    result = process_document_sync(document_id=DOC_A, actor_id="doctor", confirm_identity=True)
+    assert result["document"]["processing_status"] == "done"
+
+    fake_sb.store["medical_documents"][0]["processing_status"] = "uploaded"
+    fake_sb.files[f"{PATIENT_A}/{DOC_A}.pdf"] = fake_sb.store["_lab_pdf"]
+    fake_sb.store["medical_documents"][0]["filename"] = "lab-report.pdf"
+    result = process_document_sync(document_id=DOC_A, actor_id="doctor", confirm_identity=True)
+    assert result["document"]["processing_status"] == "done"
 
 
 def test_backend_falls_back_when_url_unset(fake_sb, monkeypatch):
     monkeypatch.delenv("RX_MODEL_URL", raising=False)
     get_settings.cache_clear()
-    fake_sb.files[f"{PATIENT_A}/{DOC_A}.pdf"] = fake_sb.store["_typed_pdf"]
-    fake_sb.store["medical_documents"][0]["filename"] = "discharge.pdf"
 
     def boom(*_a, **_k):
         raise AssertionError("GPU service must not be called when RX_MODEL_URL is unset")
 
-    monkeypatch.setattr("app.services.pdf_pipeline.predict_prescription_image", boom)
+    monkeypatch.setattr("app.services.rx_ensemble.predict_prescription_image", boom)
     result = process_document_sync(document_id=DOC_A, actor_id="doctor", confirm_identity=True)
     assert result["document"]["processing_status"] == "done"
     facts = [row for row in fake_sb.store["medical_facts"] if row["document_id"] == DOC_A]
-    assert facts, "Gemini/deterministic fallback should still extract facts from a typed PDF"
+    assert facts, "Gemini/deterministic path should still extract prescription facts"
     assert all(row["patient_id"] == PATIENT_A for row in facts)
 
 
 def test_backend_falls_back_when_model_service_fails(fake_sb, monkeypatch):
     monkeypatch.setenv("RX_MODEL_URL", "http://gpu.test:8090")
     get_settings.cache_clear()
-    fake_sb.files[f"{PATIENT_A}/{DOC_A}.pdf"] = fake_sb.store["_typed_pdf"]
-    fake_sb.store["medical_documents"][0]["filename"] = "scan.png.pdf"
-
-    monkeypatch.setattr("app.services.pdf_pipeline.predict_prescription_image", lambda *_a, **_k: None)
+    monkeypatch.setattr("app.services.rx_ensemble.predict_prescription_image", lambda *_a, **_k: None)
     result = process_document_sync(document_id=DOC_A, actor_id="doctor", confirm_identity=True)
     assert result["document"]["processing_status"] == "done"
     facts = [row for row in fake_sb.store["medical_facts"] if row["document_id"] == DOC_A]
     assert facts
+    meds = [row for row in facts if row["category"] == "medication"]
+    assert meds
+    assert meds[0]["dosage"] == "500mg"
     assert all(row["patient_id"] == PATIENT_A for row in facts)
 
 
-def test_typed_pdf_does_not_call_model_service(fake_sb, monkeypatch):
+def test_typed_discharge_pdf_does_not_call_model_service(fake_sb, monkeypatch):
     monkeypatch.setenv("RX_MODEL_URL", "http://gpu.test:8090")
     get_settings.cache_clear()
     fake_sb.files[f"{PATIENT_A}/{DOC_A}.pdf"] = fake_sb.store["_typed_pdf"]
     fake_sb.store["medical_documents"][0]["filename"] = "discharge.pdf"
 
     def boom(*_a, **_k):
-        raise AssertionError("Typed PDFs must stay on the Gemini path")
+        raise AssertionError("Discharge summaries must stay on the Gemini path")
 
-    monkeypatch.setattr("app.services.pdf_pipeline.predict_prescription_image", boom)
+    monkeypatch.setattr("app.services.rx_ensemble.predict_prescription_image", boom)
     result = process_document_sync(document_id=DOC_A, actor_id="doctor", confirm_identity=True)
     assert result["document"]["processing_status"] == "done"

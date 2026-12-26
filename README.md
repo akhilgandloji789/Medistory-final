@@ -30,7 +30,7 @@ npm run dev
 
 Open `http://localhost:5173`. Local UI fixture: `http://localhost:5173/demo/workspace`.
 
-The trained prescription model needs a separate CUDA GPU service. See [`docs/RX_MODEL_SERVICE.md`](docs/RX_MODEL_SERVICE.md) for weight download, `RX_MODEL_URL`, and local website wiring. If that URL is unset or the GPU service is unreachable, prescription images keep using Gemini. A live website demo of the trained model requires a reachable GPU host; the current Render API cannot run this model.
+The trained prescription model needs a separate CUDA GPU service. See [`docs/RX_MODEL_SERVICE.md`](docs/RX_MODEL_SERVICE.md) for weight download, `RX_MODEL_URL`, the prescription-only gate, and Gemini+Qwen ensemble merge. Gemini still extracts every document. If that URL is unset or the GPU service is unreachable, the website stays on the current Gemini path. A live website demo of the trained model requires a reachable GPU host; the current Render API cannot run this model.
 
 ## Checks without production secrets
 
