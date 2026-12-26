@@ -4,7 +4,7 @@ Read this file first. It is the complete handoff for the trained prescription mo
 
 The model is decision support for clinician review. It does not diagnose or prescribe. A missing or illegible dose stays empty.
 
-Current state: **26 Dec 2026**. The user will continue from **another account**.
+Current state: **26 Dec 2026 (17:25 IST)**. Kaggle GPU T4 x2 `step457` service and the separate no-login verification checker are both live and verified side by side on `syn_rx_0000.jpg`.
 
 ## Start here
 
@@ -12,22 +12,23 @@ Current state: **26 Dec 2026**. The user will continue from **another account**.
 2. The verification target is the separate no-login checker page, not the deployed doctor upload page.
 3. The trained model needs CUDA and `adapter_model.safetensors`.
 4. Gemini is already the live document reader. The trained model is an extra reader for prescriptions.
-5. Do not invent a Kaggle notebook URL. None exists yet.
+5. Keep the Kaggle notebook session open while using the temporary GPU tunnel below.
 
 ## Current state
 
 | Item | State now |
 |---|---|
-| Next account | The user will use another account |
-| Kaggle | Not signed in. No Kaggle notebook exists |
-| Colab GPU | Refused because of usage limits. Do not click Connect without GPU |
+| Kaggle dataset (Private) | https://www.kaggle.com/datasets/akhilgandloji/medistory-rx-step457-bundle (contains GPU service branch, `step457` weights with `adapter_model.safetensors`, `formulary_index.pkl`, and `syn_rx_0000.jpg`) |
+| Kaggle GPU notebook (T4 x2) | https://www.kaggle.com/code/akhilgandloji/notebookf985ba9b72/edit (running `uvicorn service.app:app` on port 8090 with `adapter_model.safetensors` and Formulary Matcher v2 verified) |
+| Live GPU tunnel (temporary) | https://incentive-berkeley-kept-engineer.trycloudflare.com (`/health` HTTP 200: `adapter: step457`, `weights_ready: true`, `formulary_ready: true`) |
+| Live separate verification page (temporary) | https://bar-thinks-equivalent-grass.trycloudflare.com (`/verify/status`: `gemini_configured: true`, `rx_model_configured: true`, `gpu_reached: true`, `gpu_adapter: step457`, `gpu_weights_ready: true`; verified on `syn_rx_0000.jpg` returning both Gemini and `step457` results side by side) |
 | Old Colab GPU tunnel | https://displays-plots-half-mission.trycloudflare.com is disconnected |
-| Separate verification page | https://refined-dare-contractor-delivery.trycloudflare.com/ is down. It returned Cloudflare 1033 |
+| Old verification page | https://refined-dare-contractor-delivery.trycloudflare.com/ is down (Cloudflare 1033) |
 | Verification page code | Medistory branch `cursor/minimal-model-verify-be6d`, [PR #6](https://github.com/akhilgandloji789/Medistory/pull/6), unmerged |
-| Weights | Private release. Public download of the step457 zip returned 404 |
+| Weights | Private release `v1.0.0`. Verified `adapter_model.safetensors` (206,188,832 bytes) and `formulary_index.pkl` (39,333,490 bytes) |
 | Local adapter folders | Configs and tokenizer files can be present without `adapter_model.safetensors` |
-| Live API health | https://medistory-api.onrender.com/health showed `gemini_configured: true` and `rx_model_configured: true`. That does not prove the GPU is reachable now |
-| This handoff | Saved on Medistory-final `main` through [PR #7](https://github.com/akhilgandloji789/Medistory-final/pull/7) |
+| Live API health | https://medistory-api.onrender.com/health unchanged (live site not modified) |
+| This handoff | Updated on 26 Dec 2026 with live Kaggle & temporary tunnel URLs |
 
 ## Goal
 
