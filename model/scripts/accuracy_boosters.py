@@ -28,8 +28,14 @@ from collections import Counter
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
-import cv2
-import numpy as np
+try:
+    import cv2
+except ImportError:  # ensemble_merge does not need OpenCV; image boosters do.
+    cv2 = None
+try:
+    import numpy as np
+except ImportError:
+    np = None
 from rapidfuzz import fuzz
 
 FORM_WORDS = {"tab", "tablet", "cap", "capsule", "syp", "syr", "syrup", "inj", "injection", "t", "susp", "drops"}

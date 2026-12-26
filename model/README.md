@@ -144,6 +144,15 @@ python scripts/setup_weights.py
 python inference/predict.py --image path/to/rx.jpg
 ```
 
+To expose the same extraction over HTTP for the Medistory website backend, start the GPU service after weights are present:
+
+```bash
+pip install -r service/requirements.txt
+uvicorn service.app:app --host 0.0.0.0 --port 8090
+```
+
+`POST /predict` accepts a prescription image and returns the medications JSON from this inference path. The website backend still runs Gemini first, then calls that service only when `RX_MODEL_URL` is set and the document is classified as a prescription. See [`../docs/RX_MODEL_SERVICE.md`](../docs/RX_MODEL_SERVICE.md).
+
 Options:
 
 ```bash

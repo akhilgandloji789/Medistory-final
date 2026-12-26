@@ -12,8 +12,8 @@ Combined Medistory application: studio UI, FastAPI backend, voice pipeline, ML e
 | `backend/` | FastAPI API, Gemini document intelligence, Supabase schema, and backend tests. |
 | `voice_pipeline/` | Reusable voice assistant package used by the backend and frontend. Female TTS stays on the Rachel / Indian neural female chain. |
 | `ml/` | Prescription ML pipeline, formulary matcher, evaluation tray, and patient-scoped `lookup_cache`. |
-| `model/` | Qwen2.5-VL QLoRA adapter configs, Formulary Matcher v2, benchmarks, and inference. Large weight files are not stored in git; fetch them with `python model/scripts/setup_weights.py`. |
-| `docs/` | Diagrams and the longer application README (`docs/APP_README.md`). |
+| `model/` | Qwen2.5-VL QLoRA adapter configs, Formulary Matcher v2, benchmarks, inference, and the optional GPU HTTP service in `model/service/`. Large weight files are not stored in git; fetch them with `python model/scripts/setup_weights.py`. |
+| `docs/` | Diagrams, the longer application README (`docs/APP_README.md`), and GPU service notes (`docs/RX_MODEL_SERVICE.md`). |
 
 ## Run locally
 
@@ -32,11 +32,14 @@ npm run dev
 
 Open `http://localhost:5173`. Local UI fixture: `http://localhost:5173/demo/workspace`.
 
+The trained prescription model needs a separate CUDA GPU service. See [`docs/RX_MODEL_SERVICE.md`](docs/RX_MODEL_SERVICE.md) for weight download, `RX_MODEL_URL`, the prescription-only gate, and Gemini+Qwen ensemble merge. Gemini still extracts every document. If that URL is unset or the GPU service is unreachable, the website stays on the current Gemini path. A live website demo of the trained model requires a reachable GPU host; the current Render API cannot run this model.
+
 ## Checks without production secrets
 
 ```bash
-cd backend && python -m pytest tests/test_voice_assistant.py tests/test_fast_pipeline.py
+cd backend && python -m pytest tests/test_voice_assistant.py tests/test_fast_pipeline.py tests/test_rx_model_bridge.py
 cd ../voice_pipeline && python -m pytest tests/
 cd ../ml && python -m pytest eval/test_voice_assistant.py
+cd ../model && python -m pytest tests/test_gpu_service.py
 cd ../frontend && npm test && npm run build
 ```

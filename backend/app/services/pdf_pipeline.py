@@ -19,6 +19,7 @@ from app.services.normalizer import (
     normalize_quote_text,
     normalize_unit,
 )
+from app.services.rx_ensemble import maybe_ensemble_prescription_facts
 from app.services.summary_dossier_service import build_and_store_patient_dossier
 
 
@@ -159,6 +160,63 @@ def _download_pdf_with_retry(sb, storage_path: str) -> bytes:
                 time.sleep(0.5 * (attempt + 1))
                 continue
     raise last_exc  # type: ignore[misc]
+
+
+def _finalize_processed_document(
+    sb,
+    *,
+    document_id: str,
+    patient_id: str,
+    actor_id: str,
+    page_rows: list[dict],
+    visit_rows: list[dict],
+    fact_rows: list[dict],
+    document_update: dict,
+) -> dict:
+    sb.table("medical_documents").update({"processing_status": "analysing"}).eq(
+        "id", document_id
+    ).execute()
+    done_resp_data = _commit_extraction_atomic(
+        sb,
+        document_id=document_id,
+        patient_id=patient_id,
+        page_rows=page_rows,
+        visit_rows=visit_rows,
+        fact_rows=fact_rows,
+        document_update=document_update,
+    )
+    done_resp = type("Resp", (), {"data": [done_resp_data]})()
+
+    run_deterministic_analyzers(patient_id, use_gemini_explanations=_gemini_ready())
+    sb.table("patient_summaries").delete().eq("patient_id", patient_id).execute()
+
+    summary_updated = False
+    try:
+        build_and_store_patient_dossier(
+            patient_id,
+            use_gemini=_gemini_ready(),
+            force=True,
+            new_document_id=document_id,
+        )
+        summary_updated = True
+    except Exception:
+        summary_updated = False
+
+    write_audit_log(
+        actor_id=actor_id,
+        action="document.process",
+        resource_type="medical_document",
+        resource_id=document_id,
+        patient_id=patient_id,
+        metadata={"facts_count": len(fact_rows), "visits_count": len(visit_rows)},
+    )
+
+    return {
+        "document": (done_resp.data or [{}])[0],
+        "facts_count": len(fact_rows),
+        "visits_count": len(visit_rows),
+        "summary_updated": summary_updated,
+    }
 
 
 def _commit_extraction_atomic(
@@ -399,6 +457,14 @@ def process_document_sync(
                 }
             )
 
+        fact_rows = maybe_ensemble_prescription_facts(
+            pdf_doc=pdf_doc,
+            doc=doc,
+            extracted_doc_type=extracted.doc_type,
+            pages_text=pages_text,
+            fact_rows=fact_rows,
+        )
+
         doc_date, _ = normalize_date_and_precision(extracted.document_date, "day")
         document_update = {
             "doc_type": extracted.doc_type,
@@ -407,48 +473,16 @@ def process_document_sync(
             "processing_status": "done",
             "error_message": None,
         }
-        done_resp_data = _commit_extraction_atomic(
+        return _finalize_processed_document(
             sb,
             document_id=document_id,
             patient_id=patient_id,
+            actor_id=actor_id,
             page_rows=page_rows,
             visit_rows=visit_rows,
             fact_rows=fact_rows,
             document_update=document_update,
         )
-        done_resp = type("Resp", (), {"data": [done_resp_data]})()
-
-        run_deterministic_analyzers(patient_id, use_gemini_explanations=_gemini_ready())
-        sb.table("patient_summaries").delete().eq("patient_id", patient_id).execute()
-
-        # Build & persist consolidated detailed text summary in PostgreSQL + Supabase Storage
-        summary_updated = False
-        try:
-            build_and_store_patient_dossier(
-                patient_id,
-                use_gemini=_gemini_ready(),
-                force=True,
-                new_document_id=document_id,
-            )
-            summary_updated = True
-        except Exception:
-            summary_updated = False
-
-        write_audit_log(
-            actor_id=actor_id,
-            action="document.process",
-            resource_type="medical_document",
-            resource_id=document_id,
-            patient_id=patient_id,
-            metadata={"facts_count": len(fact_rows), "visits_count": len(visit_rows)},
-        )
-
-        return {
-            "document": (done_resp.data or [{}])[0],
-            "facts_count": len(fact_rows),
-            "visits_count": len(visit_rows),
-            "summary_updated": summary_updated,
-        }
     except AppError as exc:
         sb.table("medical_documents").update(
             {"processing_status": "failed", "error_message": exc.message}

@@ -31,3 +31,7 @@ services:
         sync: false
       - key: GEMINI_API_KEY
         sync: false
+      - key: RX_MODEL_URL
+        sync: false
+      - key: RX_MODEL_API_KEY
+        sync: false

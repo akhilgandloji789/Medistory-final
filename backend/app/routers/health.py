@@ -24,6 +24,7 @@ def health_check():
         "gemini_primary_model": settings.GEMINI_MODEL,
         "gemini_fallback_model": settings.GEMINI_FALLBACK_MODEL,
         "gemini_daily_remaining": quota_tracker.remaining(settings.GEMINI_DAILY_LIMIT),
+        "rx_model_configured": bool((settings.RX_MODEL_URL or "").strip()),
     }
 
 

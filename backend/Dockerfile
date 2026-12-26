@@ -12,6 +12,7 @@ COPY backend/app ./app
 COPY backend/supabase ./supabase
 COPY backend/scripts ./scripts
 COPY voice_pipeline/backend ./voice_pipeline/backend
+COPY model/scripts ./model/scripts
 
 EXPOSE 8080
 
