@@ -191,7 +191,7 @@ export function VoiceTriggerButton({ className = '' }) {
                   placeholder="Search or cmd…"
                   aria-label="Type a search or navigation command"
                   data-testid="voice-search-input"
-                  className="h-9 w-full min-w-0 bg-transparent text-[13px] font-medium text-[#11163A] placeholder:text-[#535775]/75 focus:outline-none focus-visible:ring-0"
+                  className="h-9 w-full min-w-0 bg-transparent text-[13px] font-medium text-[#11163A] placeholder:text-[#535775] focus:outline-none focus-visible:ring-0"
                 />
               </form>
 
