@@ -12,6 +12,7 @@ export function ClinicalFocusProvider({ children }) {
   const [searchResult, setSearchResult] = useState(null)
   const [organHotspots, setOrganHotspots] = useState([])
   const [snapshot, setSnapshotState] = useState(null)
+  const [openPatientId, setOpenPatientId] = useState(null)
   const pinRef = useRef({ patientId: null, dataVersion: null, snapshot: null })
 
   const pinSnapshot = useCallback((patientId, nextSnapshot) => {
@@ -74,6 +75,8 @@ export function ClinicalFocusProvider({ children }) {
       invalidateSnapshot,
       snapshotKey,
       focusFacts,
+      openPatientId,
+      setOpenPatientId,
     }),
     [
       selectedOrgan,
@@ -86,6 +89,7 @@ export function ClinicalFocusProvider({ children }) {
       getPinnedSnapshot,
       invalidateSnapshot,
       focusFacts,
+      openPatientId,
     ]
   )
 
@@ -110,6 +114,8 @@ export function useClinicalFocus() {
       invalidateSnapshot: () => {},
       snapshotKey,
       focusFacts: () => {},
+      openPatientId: null,
+      setOpenPatientId: () => {},
     }
   )
 }

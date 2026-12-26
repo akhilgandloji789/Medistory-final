@@ -297,3 +297,433 @@
     break-inside: avoid;
   }
 }
+
+/* ===== Theme Variables: Light Parchment (Locked) & Deep Ultramarine Night ===== */
+:root {
+  --surface-page: #F6F2DF;
+  --surface-card: #FFFDF5;
+  --surface-panel: #FBF8EC;
+  --surface-subtle: #EFEAD5;
+  --ink-primary: #11163A;
+  --ink-accent: #1525A8;
+  --ink-muted: #535775;
+  --ink-success: #1F6B4B;
+  --border-hairline: #DCD5B9;
+  --border-strong: #CFC7AB;
+  --grid-line: rgba(21, 37, 168, 0.03);
+}
+
+:root[data-theme="night"] {
+  --surface-page: #0D165E;
+  --surface-card: #13207A;
+  --surface-panel: #162484;
+  --surface-subtle: #1B2B94;
+  --ink-primary: #F6F2DF;
+  --ink-accent: #FBF8EC;
+  --ink-muted: #C9CEEA;
+  --ink-success: #7FD1A8;
+  --border-hairline: rgba(246, 242, 223, 0.18);
+  --border-strong: rgba(246, 242, 223, 0.30);
+  --grid-line: rgba(246, 242, 223, 0.045);
+}
+
+/* View Transitions API — circular ink wipe from toggle origin */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  z-index: 1;
+}
+
+::view-transition-new(root) {
+  z-index: 9999;
+}
+
+/* Logo ink shifts cleanly in both light and night modes */
+.medistory-logo-word {
+  color: var(--ink-accent);
+}
+.medistory-logo-accent {
+  color: var(--ink-primary);
+}
+html[data-theme="night"] .medistory-logo-doc {
+  fill: #0D165E;
+  stroke: #F6F2DF;
+}
+html[data-theme="night"] .medistory-logo-fold {
+  fill: #1B2B94;
+  stroke: #F6F2DF;
+}
+html[data-theme="night"] .medistory-logo-stroke {
+  stroke: #F6F2DF;
+}
+html[data-theme="night"] .medistory-logo-node {
+  fill: #F6F2DF;
+}
+
+/* Deep Ultramarine Night Mode (Zero pure black, zero neon, zero purple) */
+html[data-theme="night"],
+html[data-theme="night"] body {
+  background-color: var(--surface-page);
+  color: var(--ink-primary);
+  background-image:
+    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+html[data-theme="night"] *:focus-visible {
+  outline-color: #F6F2DF;
+}
+[data-testid="doc-compare-divider"]:focus-visible,
+html[data-theme="night"] [data-testid="doc-compare-divider"]:focus-visible {
+  outline: none !important;
+}
+
+/* Surfaces */
+html[data-theme="night"] .daylight-card {
+  background-color: rgba(19, 32, 122, 0.94);
+  border-color: var(--border-hairline);
+  color: var(--ink-primary);
+  box-shadow: 0 1px 0 rgba(246, 242, 223, 0.08) inset, 0 14px 32px -16px rgba(6, 10, 44, 0.65);
+}
+
+html[data-theme="night"] .daylight-lavender-card {
+  background-color: rgba(27, 43, 148, 0.92);
+  border-color: var(--border-hairline);
+  color: var(--ink-primary);
+  box-shadow: 0 1px 0 rgba(246, 242, 223, 0.08) inset, 0 14px 32px -16px rgba(6, 10, 44, 0.60);
+}
+
+html[data-theme="night"] .daylight-navy-card {
+  background-color: #1A2B96;
+  border-color: rgba(246, 242, 223, 0.24);
+  color: #F6F2DF;
+}
+
+html[data-theme="night"] .btn-ios-primary {
+  background-color: #F6F2DF;
+  color: #0D165E;
+  box-shadow: 0 8px 20px -8px rgba(6, 10, 44, 0.55);
+}
+html[data-theme="night"] .btn-ios-primary:hover {
+  background-color: #FFFDF5;
+}
+
+html[data-theme="night"] .btn-ios-secondary {
+  background-color: var(--surface-panel);
+  border-color: var(--border-strong);
+  color: #F6F2DF;
+  box-shadow: 0 1px 0 rgba(246, 242, 223, 0.06) inset;
+}
+html[data-theme="night"] .btn-ios-secondary:hover {
+  background-color: var(--surface-subtle);
+  border-color: rgba(246, 242, 223, 0.5);
+}
+
+html[data-theme="night"] .btn-ios-soft {
+  background-color: var(--surface-subtle);
+  border-color: var(--border-hairline);
+  color: #F6F2DF;
+}
+html[data-theme="night"] .btn-ios-soft:hover {
+  background-color: #2437AE;
+  border-color: var(--border-strong);
+}
+
+html[data-theme="night"] .input-ios {
+  background-color: rgba(13, 22, 94, 0.72);
+  border-color: var(--border-strong);
+  color: #F6F2DF;
+}
+html[data-theme="night"] .input-ios::placeholder {
+  color: rgba(201, 206, 234, 0.68);
+}
+html[data-theme="night"] .input-ios:focus {
+  background-color: #0D165E;
+  border-color: #F6F2DF;
+}
+
+/* Remap locked light-theme Tailwind hex & token classes cleanly in night mode */
+html[data-theme="night"] .bg-\[\#F6F2DF\],
+html[data-theme="night"] .bg-butter-cream,
+html[data-theme="night"] .bg-warm-canvas {
+  background-color: var(--surface-page);
+}
+html[data-theme="night"] .bg-\[\#F6F2DF\]\/95 {
+  background-color: rgba(13, 22, 94, 0.92);
+}
+html[data-theme="night"] .bg-\[\#FFFDF5\],
+html[data-theme="night"] .bg-cream-surface {
+  background-color: var(--surface-card);
+}
+html[data-theme="night"] .bg-\[\#FFFDF5\]\/95 {
+  background-color: rgba(19, 32, 122, 0.95);
+}
+html[data-theme="night"] .bg-\[\#FBF8EC\] {
+  background-color: var(--surface-panel);
+}
+html[data-theme="night"] .bg-\[\#EFEAD5\],
+html[data-theme="night"] .bg-\[\#EFEAD5\]\/60,
+html[data-theme="night"] .bg-\[\#EFEAD5\]\/70,
+html[data-theme="night"] .bg-\[\#E8E3CC\],
+html[data-theme="night"] .bg-\[\#E5DEC3\],
+html[data-theme="night"] .bg-pale-lavender,
+html[data-theme="night"] .bg-pale-lavender\/85,
+html[data-theme="night"] .bg-pale-lavender\/80,
+html[data-theme="night"] .bg-pale-lavender\/50,
+html[data-theme="night"] .bg-soft-lavender {
+  background-color: var(--surface-subtle);
+}
+html[data-theme="night"] .bg-white,
+html[data-theme="night"] .bg-white\/95,
+html[data-theme="night"] .bg-white\/90,
+html[data-theme="night"] .bg-white\/85,
+html[data-theme="night"] .bg-white\/80,
+html[data-theme="night"] .bg-white\/75,
+html[data-theme="night"] .bg-white\/70 {
+  background-color: var(--surface-card);
+}
+html[data-theme="night"] .bg-primary-navy,
+html[data-theme="night"] .bg-\[\#1525A8\] {
+  background-color: #1F32B8;
+}
+html[data-theme="night"] .hover\:bg-\[\#EFEAD5\]:hover,
+html[data-theme="night"] .hover\:bg-\[\#EFEAD5\]\/75:hover,
+html[data-theme="night"] .hover\:bg-pale-lavender\/50:hover,
+html[data-theme="night"] .hover\:bg-soft-lavender\/70:hover {
+  background-color: #2134A8;
+}
+
+/* Text inks */
+html[data-theme="night"] .text-\[\#11163A\],
+html[data-theme="night"] .text-\[\#0D165E\],
+html[data-theme="night"] .text-\[\#1525A8\],
+html[data-theme="night"] .text-ink,
+html[data-theme="night"] .text-primary-navy,
+html[data-theme="night"] .text-secondary-navy {
+  color: #F6F2DF;
+}
+html[data-theme="night"] .text-\[\#4B5172\],
+html[data-theme="night"] .text-\[\#535775\],
+html[data-theme="night"] .text-\[\#11163A\]\/65,
+html[data-theme="night"] .text-muted-slate,
+html[data-theme="night"] .text-secondary-navy\/90 {
+  color: var(--ink-muted);
+}
+html[data-theme="night"] .text-success-green {
+  color: var(--ink-success);
+}
+html[data-theme="night"] .text-alert-red {
+  color: #FCA5A5;
+}
+html[data-theme="night"] .hover\:text-\[\#1525A8\]:hover,
+html[data-theme="night"] .hover\:text-\[\#11163A\]:hover {
+  color: #FFFFFF;
+}
+
+/* Keep dark text legible on intentionally cream pill/button fills in night mode */
+html[data-theme="night"] .bg-white.text-\[\#23224C\] {
+  background-color: #F6F2DF;
+  color: #0D165E;
+}
+
+/* Voice bar active language pill */
+html[data-theme="night"] [data-voice-panel] [role="radio"][aria-checked="true"] {
+  color: #F6F2DF;
+}
+html[data-theme="night"] [data-voice-panel] input::placeholder {
+  color: rgba(201, 206, 234, 0.72);
+}
+
+/* Borders */
+html[data-theme="night"] .border-\[\#DCD5B9\],
+html[data-theme="night"] .border-\[\#DCD5B9\]\/75,
+html[data-theme="night"] .border-\[\#CFC7AB\],
+html[data-theme="night"] .border-\[\#D4CCB0\],
+html[data-theme="night"] .border-\[\#E4DEC6\],
+html[data-theme="night"] .border-\[\#C9C6F2\],
+html[data-theme="night"] .border-warm-border,
+html[data-theme="night"] .border-soft-lavender,
+html[data-theme="night"] .border-soft-lavender\/70 {
+  border-color: var(--border-hairline);
+}
+html[data-theme="night"] .divide-soft-lavender\/45 > :not([hidden]) ~ :not([hidden]) {
+  border-color: var(--border-hairline);
+}
+html[data-theme="night"] .bg-\[\#DCD5B9\] {
+  background-color: var(--border-hairline);
+}
+
+/* Scrollbar/highlight & voice match highlight in night mode */
+html[data-theme="night"] .voice-search-hit {
+  outline-color: #F6F2DF !important;
+  background-color: rgba(246, 242, 223, 0.12) !important;
+}
+
+/* Theme toggle button adapts crisply */
+html[data-theme="night"] .theme-toggle-btn {
+  background-color: var(--surface-panel);
+  border-color: var(--border-strong);
+  color: #F6F2DF;
+  box-shadow: 0 1px 0 rgba(246, 242, 223, 0.08) inset, 0 6px 18px -8px rgba(6, 10, 44, 0.65);
+}
+html[data-theme="night"] .theme-toggle-btn:hover {
+  background-color: var(--surface-subtle);
+  border-color: rgba(246, 242, 223, 0.52);
+}
+
+/* Hero frosted micro-widgets adapt cleanly to deep ultramarine glass */
+html[data-theme="night"] .hero-glass-widget {
+  background-color: rgba(19, 32, 122, 0.78);
+  border-color: rgba(246, 242, 223, 0.22);
+  box-shadow: 0 14px 38px -14px rgba(4, 7, 32, 0.65), inset 0 1px 0 rgba(246, 242, 223, 0.14);
+}
+html[data-theme="night"] .fill-\[\#11163A\] {
+  fill: #F6F2DF;
+}
+html[data-theme="night"] .bg-\[\#1525A8\]\/12 {
+  background-color: rgba(246, 242, 223, 0.16);
+}
+html[data-theme="night"] .bg-\[\#E11D48\]\/12 {
+  background-color: rgba(244, 63, 94, 0.2);
+}
+html[data-theme="night"] .text-\[\#BE123C\],
+html[data-theme="night"] .text-\[\#B91C1C\],
+html[data-theme="night"] .text-\[\#A82020\] {
+  color: #FDA4AF;
+}
+html[data-theme="night"] .text-\[\#B45309\] {
+  color: #FCD34D;
+}
+
+/* Additional surface opacity variants (AnatomyExplorer, SlidingToggle, BalanceRing) */
+html[data-theme="night"] .bg-\[\#EFEAD5\]\/75,
+html[data-theme="night"] .bg-\[\#EAE4C8\]\/85,
+html[data-theme="night"] .bg-\[\#FAF6E6\]\/90,
+html[data-theme="night"] .bg-\[\#FAF6E6\]\/80 {
+  background-color: var(--surface-subtle);
+}
+html[data-theme="night"] .bg-\[\#F6F2DF\]\/75,
+html[data-theme="night"] .bg-\[\#F6F2DF\]\/65,
+html[data-theme="night"] .bg-\[\#F6F2DF\]\/60,
+html[data-theme="night"] .bg-\[\#F6F2DF\]\/55 {
+  background-color: rgba(13, 22, 94, 0.72);
+}
+html[data-theme="night"] .bg-\[\#11163A\]\/10 {
+  background-color: rgba(246, 242, 223, 0.14);
+}
+html[data-theme="night"] .bg-soft-yellow\/60,
+html[data-theme="night"] .bg-soft-yellow\/70 {
+  background-color: rgba(243, 229, 168, 0.18);
+}
+html[data-theme="night"] .bg-sage\/25 {
+  background-color: rgba(127, 209, 168, 0.18);
+}
+
+/* Additional text & border opacity variants */
+html[data-theme="night"] .text-\[\#11163A\]\/75,
+html[data-theme="night"] .text-\[\#535775\]\/90,
+html[data-theme="night"] .text-secondary-navy\/85,
+html[data-theme="night"] .text-muted-slate\/85 {
+  color: var(--ink-muted);
+}
+html[data-theme="night"] .border-\[\#E8E3CC\],
+html[data-theme="night"] .border-\[\#D4CCA8\] {
+  border-color: var(--border-hairline);
+}
+html[data-theme="night"] .divide-\[\#DCD5B9\] > :not([hidden]) ~ :not([hidden]) {
+  border-color: var(--border-hairline);
+}
+html[data-theme="night"] .bg-alert-red\/10 {
+  background-color: rgba(244, 63, 94, 0.16);
+}
+html[data-theme="night"] .bg-alert-red\/12,
+html[data-theme="night"] .bg-alert-red\/15 {
+  background-color: rgba(244, 63, 94, 0.22);
+}
+html[data-theme="night"] .text-\[\#1525A8\]\/80 {
+  color: rgba(246, 242, 223, 0.85);
+}
+html[data-theme="night"] .hover\:bg-\[\#EFEAD5\]:hover {
+  background-color: rgba(246, 242, 223, 0.14);
+}
+html[data-theme="night"] .hover\:border-\[\#1525A8\]\/60:hover,
+html[data-theme="night"] .hover\:border-\[\#1525A8\]\/70:hover,
+html[data-theme="night"] .hover\:border-\[\#1525A8\]\/55:hover,
+html[data-theme="night"] .hover\:border-\[\#1525A8\]\/45:hover {
+  border-color: rgba(246, 242, 223, 0.5);
+}
+
+/* Soft ambient glow on Hero Heart & Orbital Arc stays legible on deep ultramarine */
+html[data-theme="night"] .hero-ambient-glow {
+  opacity: 0.72;
+}
+
+/* Checkmark Draw SVG (circle closes first, then tick draws) */
+.checkmark-tone-success {
+  color: var(--ink-success, #1F6B4B);
+}
+.checkmark-tone-accent {
+  color: var(--ink-accent, #1525A8);
+}
+
+@keyframes checkmark-circle-stroke {
+  from {
+    stroke-dashoffset: 100;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes checkmark-tick-stroke {
+  from {
+    stroke-dashoffset: 100;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.checkmark-draw-circle {
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  animation: checkmark-circle-stroke 320ms cubic-bezier(0.23, 1, 0.32, 1) forwards;
+}
+
+.checkmark-draw-tick {
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  animation: checkmark-tick-stroke 260ms cubic-bezier(0.23, 1, 0.32, 1) 240ms forwards;
+}
+
+/* Toast Stack Entrance */
+@keyframes toast-deck-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.toast-deck-enter {
+  animation: toast-deck-in 240ms cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .checkmark-draw-circle,
+  .checkmark-draw-tick {
+    animation: none !important;
+    stroke-dashoffset: 0 !important;
+  }
+  .toast-deck-enter {
+    animation: none !important;
+  }
+}

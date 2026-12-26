@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import {
+  Camera,
   Clock,
   FileUp,
   ShieldCheck,
@@ -19,10 +20,10 @@ const ORBITAL_FEATURES = [
     index: '01',
     kicker: 'Intake',
     icon: FileUp,
-    title: 'File Upload',
+    title: 'Camera Capture & File Upload',
     description:
-      'Upload medical PDFs, prescription photos, and MedistoryID QR images from disk.',
-    meta: 'PDF · JPG · PNG',
+      'Snap prescriptions live with your camera or upload medical PDFs and MedistoryID QR images with graceful file fallback.',
+    meta: 'PDF · JPG · PNG · Camera fallback',
   },
   {
     id: 'brief',
@@ -38,7 +39,7 @@ const ORBITAL_FEATURES = [
     id: 'anatomy',
     index: '03',
     kicker: 'Gated Atlas',
-    icon: FileUp,
+    icon: Camera,
     title: 'Report-Driven Patient Views',
     description:
       'Each patient’s personalized clinical view and anatomical findings unlock strictly after a medical report is uploaded and processed.',

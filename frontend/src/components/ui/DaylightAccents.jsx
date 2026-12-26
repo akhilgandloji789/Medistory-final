@@ -49,7 +49,7 @@ export function BalanceRing({ percent = 0, label = 'Verified', caption = 'Eviden
           cy="58"
           r={radius}
           fill="none"
-          stroke="#E8E3CC"
+          stroke="var(--border-hairline, #E8E3CC)"
           strokeWidth="9"
         />
         <circle
@@ -57,7 +57,7 @@ export function BalanceRing({ percent = 0, label = 'Verified', caption = 'Eviden
           cy="58"
           r={radius}
           fill="none"
-          stroke="#1525A8"
+          stroke="var(--ink-accent, #1525A8)"
           strokeWidth="9"
           strokeDasharray={circumference}
           strokeDashoffset={dashOffset}
@@ -69,7 +69,7 @@ export function BalanceRing({ percent = 0, label = 'Verified', caption = 'Eviden
           {clamped}%
         </span>
         <span className="mt-1 text-[10px] font-semibold uppercase tracking-wider text-muted-slate">{label}</span>
-        {caption && <span className="text-[9px] text-muted-slate/85">{caption}</span>}
+        {caption && <span className="text-[9px] text-muted-slate">{caption}</span>}
       </div>
     </div>
   )

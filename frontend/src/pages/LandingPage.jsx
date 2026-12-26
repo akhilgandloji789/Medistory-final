@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom'
 import { ArrowDown, Upload } from 'lucide-react'
 import { MedistoryLogo } from '../components/ui/MedistoryLogo'
 import { VoiceTriggerButton } from '../components/ui/VoiceTriggerButton'
+import { ThemeToggleButton } from '../components/ui/ThemeToggleButton'
+import { useVoiceAgent } from '../context/VoiceAgentContext'
 import { ScrollProgressHairline } from '../components/landing/ScrollProgressHairline'
 import { HeroHeartAccent } from '../components/landing/HeroHeartAccent'
 import { HeroGlassWidgets } from '../components/landing/HeroGlassWidgets'
@@ -22,8 +24,8 @@ const WORKFLOW_STEPS = [
   },
   {
     step: '02',
-    title: 'Upload a report',
-    detail: 'Attach medical PDFs or prescription photos by file upload.',
+    title: 'Upload or capture a report',
+    detail: 'Attach medical PDFs or take a clear prescription photo using Camera Capture.',
   },
   {
     step: '03',
@@ -34,6 +36,7 @@ const WORKFLOW_STEPS = [
 
 export function LandingPage() {
   const reducedMotion = usePrefersReducedMotion()
+  const { isOpen: voiceOpen } = useVoiceAgent()
   const [modalOpen, setModalOpen] = useState(false)
   const [heartHovered, setHeartHovered] = useState(false)
   const heroStageRef = useRef(null)
@@ -80,7 +83,10 @@ export function LandingPage() {
 
           <nav
             aria-label="Primary navigation"
-            className="hidden md:flex items-center gap-6 text-sm font-medium text-[#11163A]"
+            aria-hidden={voiceOpen || undefined}
+            className={`hidden md:flex items-center gap-6 text-sm font-medium text-[#11163A] transition-opacity duration-150 motion-reduce:transition-none ${
+              voiceOpen ? 'opacity-0 pointer-events-none' : 'opacity-100'
+            }`}
           >
             <a
               href="#story-chapter"
@@ -110,6 +116,7 @@ export function LandingPage() {
 
           <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
             <VoiceTriggerButton />
+            <ThemeToggleButton />
             <Link
               to="/signin"
               data-cursor="Sign in"
@@ -149,7 +156,7 @@ export function LandingPage() {
                   See what matters most in every medical record.
                 </h1>
                 <p className="hero-enter-d3 text-base sm:text-lg text-[#4B5172] leading-relaxed max-w-lg">
-                  Connect scattered medical PDFs and uploaded prescriptions into a verified timeline, surface record conflicts with source citations, and review a focused 20-second clinical brief.
+                  Connect scattered medical PDFs and captured prescriptions into a verified timeline, surface record conflicts with source citations, and review a focused 20-second clinical brief.
                 </p>
                 <div className="hero-enter-d4 flex flex-wrap items-center gap-3 pt-1">
                   <Link

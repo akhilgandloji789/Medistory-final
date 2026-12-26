@@ -10,7 +10,9 @@ import { ErrorState, LoadingSkeleton } from '../../components/ui/States'
 import { BalanceRing, DaylightWaveBackdrop } from '../../components/ui/DaylightAccents'
 import { AnatomyExplorer } from '../../components/doctor/AnatomyExplorer'
 import { DocumentViewerModal } from '../../components/doctor/DocumentViewerModal'
-import { VoiceCommandBar } from '../../components/voice/VoiceCommandBar'
+import { CameraCaptureModal } from '../../components/ui/CameraCaptureModal'
+import { NumberOdometer } from '../../components/ui/NumberOdometer'
+import { useOpenPatientScope } from '../../hooks/useOpenPatientScope'
 
 export function PatientDashboard() {
   const { profile } = useAuth()
@@ -22,6 +24,8 @@ export function PatientDashboard() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [viewer, setViewer] = useState(null)
+  const [cameraOpen, setCameraOpen] = useState(false)
+  useOpenPatientScope(record?.patient?.id || null)
 
   const loadSummary = async (silent = false) => {
     if (!silent) setLoading(true)
@@ -48,6 +52,29 @@ export function PatientDashboard() {
   useEffect(() => {
     loadSummary()
   }, [])
+
+  const handleCameraCapture = async (file) => {
+    setCameraOpen(false)
+    try {
+      const formData = new FormData()
+      formData.append('file', file)
+      const uploaded = await apiRequest('/me/documents', {
+        method: 'POST',
+        body: formData,
+        isFormData: true,
+      })
+      const docId = uploaded?.document?.id
+      if (docId) {
+        const procRes = await apiRequest(`/me/documents/${docId}/process`, { method: 'POST' })
+        toast.success(`Processed ${file.name} (${procRes.facts_count || 0} facts) & updated your anatomy view.`)
+      } else {
+        toast.success(`Uploaded ${file.name}.`)
+      }
+      await loadSummary(true)
+    } catch (err) {
+      toast.error(err.message || 'Could not upload captured report.')
+    }
+  }
 
   const pendingCount = accessRows.filter((r) => r.status === 'pending').length
   const activeCount = accessRows.filter((r) => r.status === 'active').length
@@ -78,19 +105,19 @@ export function PatientDashboard() {
               <div className="relative z-10 space-y-1.5">
                 <h2 className="font-display text-xl font-bold text-primary-navy">My Health Story</h2>
                 <p className="text-xs text-muted-slate">
-                  {factsCount} facts · {docsCount} PDFs
+                  <NumberOdometer value={factsCount} /> facts · <NumberOdometer value={docsCount} /> PDFs
                 </p>
                 <div className="flex flex-wrap items-center gap-1.5 pt-1">
                   <span className="inline-flex items-center gap-1 rounded-full bg-sage/25 px-2.5 py-0.5 text-[11px] font-semibold text-success-green">
                     <CheckCircle2 className="h-3 w-3" />
-                    {verifiedDisc} verified conflict{verifiedDisc === 1 ? '' : 's'}
+                    <NumberOdometer value={verifiedDisc} /> verified conflict{verifiedDisc === 1 ? '' : 's'}
                   </span>
                   {openDisc > 0 && (
                     <Link
                       to="/patient/history"
                       className="rounded-full bg-alert-red/10 px-2.5 py-0.5 text-[11px] font-semibold text-alert-red hover:bg-alert-red/20"
                     >
-                      {openDisc} open alert{openDisc === 1 ? '' : 's'}
+                      <NumberOdometer value={openDisc} /> open alert{openDisc === 1 ? '' : 's'}
                     </Link>
                   )}
                 </div>
@@ -107,7 +134,7 @@ export function PatientDashboard() {
                   You control who sees your medical story
                 </h2>
                 <p className="text-xs text-secondary-navy/85">
-                  {activeCount} active doctor{activeCount === 1 ? '' : 's'} · {pendingCount} pending
+                  <NumberOdometer value={activeCount} /> active doctor{activeCount === 1 ? '' : 's'} · <NumberOdometer value={pendingCount} /> pending
                 </p>
               </div>
               <div className="relative z-10 mt-4 grid grid-cols-2 gap-2.5 w-full sm:w-auto sm:flex sm:flex-wrap sm:gap-3">
@@ -124,19 +151,32 @@ export function PatientDashboard() {
             </div>
           </div>
 
-          {record?.patient?.id && <VoiceCommandBar patientId={record.patient.id} />}
-
           <AnatomyExplorer
             patient={patientSubject}
             documents={record?.documents || []}
             facts={record?.facts || []}
             discrepancies={insights.discrepancies || []}
             onRequestUpload={() => navigate('/patient/documents')}
+            onRequestCamera={() => setCameraOpen(true)}
             onOpenDocument={(documentId, page, bbox, quoteText) =>
               setViewer({ documentId, page: page || 1, bbox, quoteText })
             }
           />
         </div>
+      )}
+
+      {cameraOpen && (
+        <CameraCaptureModal
+          open={cameraOpen}
+          title="Capture Medical Report or Prescription"
+          subtitle="Take a clear photo to process and map findings onto your anatomy view."
+          onCapture={handleCameraCapture}
+          onFallbackUpload={() => {
+            setCameraOpen(false)
+            navigate('/patient/documents')
+          }}
+          onClose={() => setCameraOpen(false)}
+        />
       )}
 
       {viewer && (

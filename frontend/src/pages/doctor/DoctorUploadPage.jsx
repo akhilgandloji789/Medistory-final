@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import {
   AlertCircle,
   ArrowRight,
-  CheckCircle2,
+  Camera,
   Clock,
   Eye,
   FileText,
@@ -18,9 +18,12 @@ import { apiRequest } from '../../lib/api'
 import { useToast } from '../../context/ToastContext'
 import { EmptyState, ErrorState, LoadingSkeleton } from '../../components/ui/States'
 import { DaylightWaveBackdrop } from '../../components/ui/DaylightAccents'
-import { VoiceCommandBar } from '../../components/voice/VoiceCommandBar'
+import { CameraCaptureModal } from '../../components/ui/CameraCaptureModal'
 import { DocumentViewerModal } from '../../components/doctor/DocumentViewerModal'
 import { DoctorClinicalSuite } from '../../components/doctor/DoctorClinicalSuite'
+import { CheckmarkDraw } from '../../components/ui/CheckmarkDraw'
+import { NumberOdometer } from '../../components/ui/NumberOdometer'
+import { useOpenPatientScope } from '../../hooks/useOpenPatientScope'
 
 const PAGE_META = {
   upload: {
@@ -29,7 +32,7 @@ const PAGE_META = {
   },
   timeline: {
     title: 'Patient Health History',
-    subtitle: 'Chronological lavender timeline scrubber with exact dates, alerts & click-to-verify sources',
+    subtitle: 'Exact dates, alerts & click-to-verify sources',
   },
   chat: {
     title: 'Ask Medistory AI (Doctor)',
@@ -54,6 +57,7 @@ export function DoctorUploadPage({ initialTab = 'timeline', pageKey = 'upload' }
   const [viewer, setViewer] = useState(null)
   const [refreshToken, setRefreshToken] = useState(0)
   const [activeTab, setActiveTab] = useState(initialTab)
+  const [cameraOpen, setCameraOpen] = useState(false)
 
   const [showNewPatient, setShowNewPatient] = useState(false)
   const [creatingPatient, setCreatingPatient] = useState(false)
@@ -63,6 +67,7 @@ export function DoctorUploadPage({ initialTab = 'timeline', pageKey = 'upload' }
     sex: '',
     blood_group: '',
   })
+  useOpenPatientScope(selectedPatientId || null)
 
   const fileInputRef = useRef(null)
   const toast = useToast()
@@ -360,6 +365,16 @@ export function DoctorUploadPage({ initialTab = 'timeline', pageKey = 'upload' }
                 )}
               </label>
 
+              <button
+                type="button"
+                disabled={uploading || !selectedPatientId}
+                onClick={() => setCameraOpen(true)}
+                data-cursor="Camera"
+                className="btn-ios-soft w-full sm:w-auto min-h-[42px] px-4 disabled:opacity-55"
+              >
+                <Camera className="h-4 w-4 shrink-0" />
+                <span>Camera Capture</span>
+              </button>
 
               {selectedPatient && (
                 <Link
@@ -384,7 +399,7 @@ export function DoctorUploadPage({ initialTab = 'timeline', pageKey = 'upload' }
                 >
                   <span className="font-medium text-primary-navy truncate pr-3">{q.name}</span>
                   <span className="inline-flex items-center gap-1.5 shrink-0 font-semibold">
-                    {q.status === 'done' && <CheckCircle2 className="h-4 w-4 text-success-green" />}
+                    {q.status === 'done' && <CheckmarkDraw size={16} tone="success" />}
                     {q.status === 'failed' && <AlertCircle className="h-4 w-4 text-alert-red" />}
                     {(q.status === 'uploading' || q.status === 'extracting' || q.status === 'queued') && (
                       <Clock className="h-4 w-4 text-lavender-accent animate-spin" />
@@ -413,25 +428,25 @@ export function DoctorUploadPage({ initialTab = 'timeline', pageKey = 'upload' }
                 <div className="daylight-card p-5">
                   <p className="text-xs uppercase tracking-wider text-muted-slate">Uploaded PDFs</p>
                   <p className="mt-1 font-display text-2xl font-bold text-primary-navy">
-                    {overview.counts?.documents ?? 0}
+                    <NumberOdometer value={overview.counts?.documents ?? 0} />
                   </p>
                 </div>
                 <div className="daylight-card p-5">
                   <p className="text-xs uppercase tracking-wider text-muted-slate">Extracted Clinical Facts</p>
                   <p className="mt-1 font-display text-2xl font-bold text-primary-navy">
-                    {overview.counts?.facts ?? 0}
+                    <NumberOdometer value={overview.counts?.facts ?? 0} />
                   </p>
                 </div>
                 <div className="daylight-card p-5">
                   <p className="text-xs uppercase tracking-wider text-muted-slate">Discrepancy Alerts</p>
                   <p className="mt-1 font-display text-2xl font-bold text-alert-red">
-                    {overview.counts?.open_discrepancies ?? 0}
+                    <NumberOdometer value={overview.counts?.open_discrepancies ?? 0} />
                   </p>
                 </div>
                 <div className="daylight-card p-5">
                   <p className="text-xs uppercase tracking-wider text-muted-slate">Missing History</p>
                   <p className="mt-1 font-display text-2xl font-bold text-primary-navy">
-                    {overview.counts?.open_missing ?? 0}
+                    <NumberOdometer value={overview.counts?.open_missing ?? 0} />
                   </p>
                 </div>
               </section>
@@ -446,6 +461,7 @@ export function DoctorUploadPage({ initialTab = 'timeline', pageKey = 'upload' }
               activeTab={activeTab}
               onTabChange={setActiveTab}
               onRequestUpload={() => fileInputRef.current?.click()}
+              onRequestCamera={() => setCameraOpen(true)}
               onRefreshOverview={async () => {
                 try {
                   const ovRes = await apiRequest(`/patients/${selectedPatientId}/overview`)
@@ -463,7 +479,7 @@ export function DoctorUploadPage({ initialTab = 'timeline', pageKey = 'upload' }
             <section className="space-y-3">
               <div className="flex items-center justify-between px-1">
                 <h3 className="font-display text-base font-bold text-primary-navy">
-                  Uploaded Patient Reports ({docs.length})
+                  Uploaded Patient Reports (<NumberOdometer value={docs.length} />)
                 </h3>
               </div>
 
@@ -489,7 +505,7 @@ export function DoctorUploadPage({ initialTab = 'timeline', pageKey = 'upload' }
                           <div className="flex flex-wrap items-center gap-2">
                             <p className="font-semibold text-primary-navy">{d.filename}</p>
                             <span
-                              className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold capitalize ${
+                              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold capitalize ${
                                 d.processing_status === 'done'
                                   ? 'bg-success-green/15 text-success-green'
                                   : d.processing_status === 'failed'
@@ -497,6 +513,7 @@ export function DoctorUploadPage({ initialTab = 'timeline', pageKey = 'upload' }
                                     : 'bg-soft-lavender text-primary-navy'
                               }`}
                             >
+                              {d.processing_status === 'done' && <CheckmarkDraw size={12} tone="success" />}
                               {d.processing_status}
                             </span>
                           </div>
@@ -551,8 +568,6 @@ export function DoctorUploadPage({ initialTab = 'timeline', pageKey = 'upload' }
         )}
       </div>
 
-      {selectedPatientId && <VoiceCommandBar patientId={selectedPatientId} />}
-
       {viewer && (
         <DocumentViewerModal
           documentId={viewer.documentId}
@@ -563,6 +578,14 @@ export function DoctorUploadPage({ initialTab = 'timeline', pageKey = 'upload' }
         />
       )}
 
+      <CameraCaptureModal
+        open={cameraOpen}
+        onClose={() => setCameraOpen(false)}
+        onCapture={(file) => processFileList([file])}
+        onFallbackUpload={() => fileInputRef.current?.click()}
+        title="Capture Prescription or Report"
+        subtitle={`Take a clear photo to attach to ${selectedPatient?.full_name || 'the active patient record'}.`}
+      />
     </AppShell>
   )
 }

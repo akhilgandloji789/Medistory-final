@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import {
   ArrowLeft,
+  Camera,
   ExternalLink,
   FileText,
   Upload,
@@ -16,7 +17,7 @@ import { apiRequest } from '../../lib/api'
 import { useToast } from '../../context/ToastContext'
 import { EmptyState, ErrorState, LoadingSkeleton } from '../../components/ui/States'
 import { DaylightWaveBackdrop } from '../../components/ui/DaylightAccents'
-import { VoiceCommandBar } from '../../components/voice/VoiceCommandBar'
+import { CameraCaptureModal } from '../../components/ui/CameraCaptureModal'
 import { SlidingToggle } from '../../components/ui/SlidingToggle'
 import { TimelineTab } from '../../components/doctor/TimelineTab'
 import { CompareTab } from '../../components/doctor/CompareTab'
@@ -26,6 +27,8 @@ import { MissingHistoryTab } from '../../components/doctor/MissingHistoryTab'
 import { ChatTab } from '../../components/doctor/ChatTab'
 import { DocumentViewerModal } from '../../components/doctor/DocumentViewerModal'
 import { AnatomyExplorer } from '../../components/doctor/AnatomyExplorer'
+import { NumberOdometer } from '../../components/ui/NumberOdometer'
+import { useOpenPatientScope } from '../../hooks/useOpenPatientScope'
 
 const VALID_TABS = new Set(['overview', 'anatomy', 'timeline', 'compare', 'radar', 'brief', 'missing', 'documents', 'chat'])
 
@@ -42,6 +45,8 @@ export function PatientDetailPage() {
   const [uploadQueue, setUploadQueue] = useState([])
   const [uploading, setUploading] = useState(false)
   const [viewer, setViewer] = useState(null)
+  const [cameraOpen, setCameraOpen] = useState(false)
+  useOpenPatientScope(patientId || null)
   const fileInputRef = useRef(null)
   const toast = useToast()
 
@@ -263,33 +268,31 @@ export function PatientDetailPage() {
             </div>
           </section>
 
-          {patientId && <VoiceCommandBar patientId={patientId} />}
-
           {activeTab === 'overview' && (
             <div className="space-y-6">
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 <div className="daylight-card p-5">
                   <p className="text-xs uppercase tracking-wider text-muted-slate">Documents</p>
                   <p className="mt-1 font-display text-2xl font-bold text-primary-navy">
-                    {overview?.counts?.documents ?? 0}
+                    <NumberOdometer value={overview?.counts?.documents ?? 0} />
                   </p>
                 </div>
                 <div className="daylight-card p-5">
                   <p className="text-xs uppercase tracking-wider text-muted-slate">Extracted Facts</p>
                   <p className="mt-1 font-display text-2xl font-bold text-primary-navy">
-                    {overview?.counts?.facts ?? 0}
+                    <NumberOdometer value={overview?.counts?.facts ?? 0} />
                   </p>
                 </div>
                 <div className="daylight-card p-5">
                   <p className="text-xs uppercase tracking-wider text-muted-slate">Open Conflicts</p>
                   <p className="mt-1 font-display text-2xl font-bold text-alert-red">
-                    {overview?.counts?.open_discrepancies ?? 0}
+                    <NumberOdometer value={overview?.counts?.open_discrepancies ?? 0} />
                   </p>
                 </div>
                 <div className="daylight-card p-5">
                   <p className="text-xs uppercase tracking-wider text-muted-slate">Not Found Items</p>
                   <p className="mt-1 font-display text-2xl font-bold text-primary-navy">
-                    {overview?.counts?.open_missing ?? 0}
+                    <NumberOdometer value={overview?.counts?.open_missing ?? 0} />
                   </p>
                 </div>
               </div>
@@ -356,6 +359,7 @@ export function PatientDetailPage() {
               discrepancies={overview?.open_discrepancies || []}
               onOpenDocument={openSignedPdf}
               onRequestUpload={() => selectTab('documents')}
+              onRequestCamera={() => setCameraOpen(true)}
             />
           )}
 
@@ -385,6 +389,7 @@ export function PatientDetailPage() {
               discrepancies={overview?.open_discrepancies || []}
               onOpenDocument={openSignedPdf}
               onRequestUpload={() => selectTab('documents')}
+              onRequestCamera={() => setCameraOpen(true)}
             />
           )}
 
@@ -400,13 +405,13 @@ export function PatientDetailPage() {
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div>
                     <h3 className="font-display text-base font-bold text-[#1525A8]">
-                      Upload Medical Records
+                      Upload or Capture Medical Records
                     </h3>
                     <p className="text-xs text-[#535775] mt-0.5">
-                      PDFs or prescription photos (max 15 MB). Upload files from disk.
+                      PDFs or prescription photos (max 15 MB). Capture live with your camera or upload files from disk.
                     </p>
                   </div>
-                  <div className="w-full sm:w-auto flex sm:flex-wrap items-center gap-2.5">
+                  <div className="w-full sm:w-auto grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2.5">
                     <label
                       data-cursor="Upload"
                       className={`btn-ios-primary w-full sm:w-auto min-h-[42px] px-4 cursor-pointer ${
@@ -425,6 +430,16 @@ export function PatientDetailPage() {
                         className="sr-only"
                       />
                     </label>
+                    <button
+                      type="button"
+                      disabled={uploading}
+                      onClick={() => setCameraOpen(true)}
+                      data-cursor="Camera"
+                      className="btn-ios-soft w-full sm:w-auto min-h-[42px] px-4 disabled:opacity-55"
+                    >
+                      <Camera className="h-4 w-4 shrink-0" />
+                      Camera Capture
+                    </button>
                   </div>
                 </div>
 
@@ -536,6 +551,14 @@ export function PatientDetailPage() {
         />
       )}
 
+      <CameraCaptureModal
+        open={cameraOpen}
+        onClose={() => setCameraOpen(false)}
+        onCapture={(file) => processFileList([file])}
+        onFallbackUpload={() => fileInputRef.current?.click()}
+        title="Capture Prescription or Report"
+        subtitle={`Take a clear photo to attach to ${patient?.full_name || 'this patient record'}.`}
+      />
     </AppShell>
   )
 }
